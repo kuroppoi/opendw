@@ -129,6 +129,9 @@ public:
     /* FUNC: WorldRenderer::emitItemAnimation:fromPoint: @ 0x100084BDF */
     void emitItemAnimation(Item* item, const ax::Point& position);
 
+    /* FUNC: WorldRenderer::waveYPosition: @ 0x100080391 */
+    float getWaveYPosition(int index) const;
+
     /* FUNC: WorldRenderer::setWorldScale: @ 0x100082B33 */
     void setWorldScale(float scale) { _worldScale = scale; }
 
@@ -213,6 +216,8 @@ private:
     ax::Node* _glowNode;                          // WorldRenderer::glowNode @ 0x100311F08
     ax::Node* _vectorLayer;                       // WorldRenderer::vectorLayer @ 0x100311F10
     ax::Node* _physicsDebugNode;                  // WorldRenderer::physicsDebugNode @ 0x100311F20
+    ax::Texture2D* _waveTexture;                  // WorldRenderer::waveTexture @ 0x100311F68
+    ax::SpriteBatchNode* _wavesNode;              // WorldRenderer::wavesNode @ 0x100311F70
     ax::Vector<BaseBlock*> _renderQueue;          // WorldRenderer::renderQueue @ 0x100311DF8
     ax::Rect _visibleRect;                        // WorldRenderer::visibleRect @ 0x100311FA0
     ax::Rect _lastArrangeRect;                    // WorldRenderer::lastArrangeRect @ 0x100311FF8

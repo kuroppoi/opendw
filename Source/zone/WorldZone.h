@@ -28,8 +28,8 @@ enum class Biome : uint8_t
     ARCTIC,
     BRAIN,
     DESERT,
-    // OCEAN,
-    DEEP = 6,
+    OCEAN,
+    DEEP,
     SPACE
 };
 

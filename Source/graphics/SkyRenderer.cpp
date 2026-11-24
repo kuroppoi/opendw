@@ -12,12 +12,12 @@
 #include "AudioManager.h"
 #include "CommonDefs.h"
 
-#define MOUNTAIN_COUNT       12
-#define MOUNTAIN_OFFSET      400.0F
-#define FRONT_CLOUD_COUNT    14
-#define BACK_CLOUD_COUNT     FRONT_CLOUD_COUNT * 2
-#define FRONT_STAR_COUNT     750
-#define BACK_STAR_COUNT      500
+#define MOUNTAIN_COUNT    12
+#define MOUNTAIN_OFFSET   400.0F
+#define FRONT_CLOUD_COUNT 14
+#define BACK_CLOUD_COUNT  FRONT_CLOUD_COUNT * 2
+#define FRONT_STAR_COUNT  750
+#define BACK_STAR_COUNT   500
 
 USING_NS_AX;
 
@@ -244,6 +244,7 @@ void SkyRenderer::updateColors(float deltaTime)
 
     // 0x1000C4C02: Update gradient colors
     auto startColor = color_util::saturate(skyColor, cloudCover * 0.33F);
+    _topColor       = startColor;
     auto endColor   = color_util::lerpColor(startColor, Color3B::BLACK, 0.2F);
     endColor        = color_util::lerpColor(endColor, Color3B::BLACK, 0.5F);
     startColor      = color_util::lerpColor(startColor, Color3B::WHITE, _thunder);

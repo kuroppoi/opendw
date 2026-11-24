@@ -1187,6 +1187,8 @@ Biome WorldZone::getBiomeForName(const std::string& name)
         return Biome::BRAIN;
     else if (name == "desert")
         return Biome::DESERT;
+    else if (name == "ocean")
+        return Biome::OCEAN;
     else if (name == "deep")
         return Biome::DEEP;
     else if (name == "space")

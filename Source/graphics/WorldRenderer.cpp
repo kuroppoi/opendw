@@ -36,6 +36,8 @@
 #define BLOCK_DEBRIS_INTERVAL  0.0789
 #define GLOW_SPRITE_ITERATIONS 3
 #define DEBRIS_POOL_SIZE       2000
+#define OCEAN_WAVE_COUNT       6
+#define OCEAN_WAVE_SIZE        66.0F  // v1 blockSize
 
 USING_NS_AX;
 
@@ -92,6 +94,14 @@ bool WorldRenderer::initWithZone(WorldZone* zone)
     // Create lightmapper
     _lightmapper = Lightmapper::createWithZone(zone);
     addChild(_lightmapper);
+
+    // Create waves node
+    // NOTE: This part was removed from v2; snippet taken from v1
+    _waveTexture = _director->getTextureCache()->addImage("waves.png");
+    _waveTexture->setTexParameters({backend::SamplerFilter::LINEAR, backend::SamplerFilter::LINEAR,
+                                    backend::SamplerAddressMode::REPEAT, backend::SamplerAddressMode::REPEAT});
+    _wavesNode = SpriteBatchNode::createWithTexture(_waveTexture);
+    _foreground->addChild(_wavesNode, getNextZIndex());
 
     // 0x10007D1D2: Create base layer renderers
     _baseBiomeBlocksNode = createLayerRenderer("baseBiome", BlockLayer::BASE, "front-0+hd2.png", true);
@@ -251,6 +261,25 @@ void WorldRenderer::ready()
 {
     _sky->rebuild();
     _cavern->rebuild();
+
+    // 0x10007E4C4: Create wave sprites
+    if (_zone->getBiomeType() == Biome::OCEAN)
+    {
+        for (auto i = 0; i < OCEAN_WAVE_COUNT; i++)
+        {
+            auto sprite = Sprite::createWithTexture(_waveTexture);
+            Rect rect;
+            rect.origin.y = 3.0F;
+            rect.size.x   = 9999999.0F;
+            rect.size.y   = sprite->getContentSize().height - 6.0F;
+            sprite->setTextureRect(rect);
+            sprite->setScale(math_util::lerp(1.0F, 0.5F, (float)i / OCEAN_WAVE_COUNT));
+            sprite->setAnchorPoint(Point::ANCHOR_BOTTOM_LEFT);
+            sprite->setPositionY(getWaveYPosition(i));
+            _wavesNode->addChild(sprite, OCEAN_WAVE_COUNT - i);
+        }
+    }
+
     _initialArrange = true;
     updateViewport(0.0F);
 
@@ -275,6 +304,7 @@ void WorldRenderer::clear()
     _explosion  = 0.0F;
     _sky->clear();
     _cavern->clear();
+    _wavesNode->removeAllChildren();
     _renderQueue.clear();
 
     for (auto& child : _foreground->getChildren())
@@ -429,6 +459,25 @@ void WorldRenderer::update(float deltaTime)
     _lightmapper->update(deltaTime);
     _sky->setVisible(_lightmapper->isSkyVisible());
     _cavern->setVisible(_lightmapper->isCavernVisible());
+
+    // 0x10007FC0B: Update waves
+    if (_zone->getBiomeType() == Biome::OCEAN)
+    {
+        auto waveColor = color_util::rgbToColor(0x182874);
+
+        for (auto i = 0; i < _wavesNode->getChildrenCount(); i++)
+        {
+            auto* sprite = _wavesNode->getChildren()[i];
+            auto width   = _waveTexture->getContentSize().width;
+            auto time    = GameManager::getInstance()->getElapsedTime();
+            auto x =
+                (i + 3) * OCEAN_WAVE_SIZE * sinf(time / ((i * -0.5F + OCEAN_WAVE_COUNT) * 0.85F)) + width * i * -0.39F;
+            sprite->setPosition(x, getWaveYPosition(i));
+            auto color =
+                color_util::lerpColor(_sky->getTopColor(), waveColor, (float)i / (OCEAN_WAVE_COUNT - 1) + 0.45F);
+            sprite->setColor(color);
+        }
+    }
 }
 
 void WorldRenderer::updateBlocks()
@@ -1308,6 +1357,14 @@ void WorldRenderer::emitItemAnimation(Item* item, const Point& position)
         ax_util::fadeOutAndRemove(sprite);
         sprite->runAction(moveBy);
     }
+}
+
+float WorldRenderer::getWaveYPosition(int index) const
+{
+    auto point  = _zone->getPointAtBlock(0, 155);
+    auto offset = (index * 0.05F + 0.5F) * GameManager::getInstance()->getElapsedTime();
+    auto height = _waveTexture->getContentSize().height;
+    return height * (OCEAN_WAVE_COUNT - index) * 0.333F + (OCEAN_WAVE_SIZE * sinf(offset) * 0.2F) + point.y;
 }
 
 Point WorldRenderer::getNodePointForScreenPoint(const Point& point) const
