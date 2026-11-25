@@ -18,6 +18,7 @@
 #include "network/tcp/command/GameCommandNotification.h"
 #include "network/tcp/command/GameCommandPlayerInventory.h"
 #include "network/tcp/command/GameCommandPlayerPosition.h"
+#include "network/tcp/command/GameCommandPostNotification.h"
 #include "network/tcp/command/GameCommandSkill.h"
 #include "network/tcp/command/GameCommandStat.h"
 #include "network/tcp/command/GameCommandZoneExplored.h"
@@ -74,6 +75,8 @@ GameCommand* GameCommand::createFromIdent(Ident ident)
         return new GameCommandDialog();
     case Ident::ZONE_EXPLORED:
         return new GameCommandZoneExplored();
+    case Ident::POST_NOTIFICATION:
+        return new GameCommandPostNotification();
     case Ident::LEVEL:
         return new GameCommandLevel();
     case Ident::KICK:

@@ -3,6 +3,7 @@
 
 #include "axmol.h"
 
+#include "event/EventListenerContainer.h"
 #include "graphics/Parallaxer.h"
 
 namespace opendw
@@ -15,7 +16,7 @@ class WorldZone;
  *
  * The sky renderer is responsible for managing and displaying a zone's (surface) background.
  */
-class SkyRenderer : public Parallaxer
+class SkyRenderer : public Parallaxer, EventListenerContainer
 {
 public:
     typedef std::vector<ax::Vector<ax::SpriteFrame*>> FrameMap;
@@ -23,6 +24,12 @@ public:
     static SkyRenderer* createWithZone(WorldZone* zone);
 
     bool initWithZone(WorldZone* zone);
+
+    /* FUNC: SkyRenderer::onEnter @ 0x1000C3294 */
+    void onEnter() override;
+
+    /* FUNC: SkyRenderer::onExit @ 0x1000C53F7 */
+    void onExit() override;
 
     /* FUNC: SkyRenderer::rebuild @ 0x1000C3311 */
     void rebuild();
@@ -37,6 +44,9 @@ public:
 
     /* FUNC: SkyRenderer::thunder: @ 0x1000C49A5 */
     void thunder();
+
+    /* FUNC: SkyRenderer::supernova: @ 0x1000C4A8B */
+    void supernova(float duration);
 
     /* FUNC: SkyRenderer::addCloudInRect:back: @ 0x1000C4602 */
     void addCloudInRect(const ax::Rect& rect, bool back);
@@ -77,6 +87,8 @@ private:
     ax::Color3B _nightSkyPureColor;  // SkyRenderer::nightSkyPureColor @ 0x100312A60
     ax::Color3B _nightSkyAcidColor;  // SkyRenderer::nightSkyAcidColor @ 0x100312A68
     ax::Color3B _topColor;           // SkyRenderer::topColor @ 0x100312A80
+    double _supernovaStart;          // SkyRenderer::supernovaStart @ 0x100312A78
+    double _supernovaEnd;            // SkyRenderer::supernovaEnd @ 0x100312A70
     ax::SpriteBatchNode* _batchNode;
     ax::SpriteBatchNode* _backBatchNode;
     ax::SpriteBatchNode* _biomeBatchNode;

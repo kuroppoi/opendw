@@ -1,5 +1,6 @@
 #include "SkyRenderer.h"
 
+#include "event/EventNames.h"
 #include "graphics/Lightmapper.h"
 #include "graphics/SkyCloud.h"
 #include "graphics/SkyMountain.h"
@@ -54,11 +55,25 @@ bool SkyRenderer::initWithZone(WorldZone* zone)
     return true;
 }
 
+void SkyRenderer::onEnter()
+{
+    Parallaxer::onEnter();
+    addEventListener(events::kSupernovaEvent, EVENT_CALLBACK_EX(Value*, supernova, data->asFloat()));
+}
+
+void SkyRenderer::onExit()
+{
+    removeEventListeners();
+    Parallaxer::onExit();
+}
+
 void SkyRenderer::rebuild()
 {
     Parallaxer::rebuild();
-    auto biomeType = _zone->getBiomeType();
-    auto biome     = biomeType == Biome::TEMPERATE ? "temperate" : _zone->getBiome();
+    _supernovaStart = 0.0;
+    _supernovaEnd   = 0.0;
+    auto biomeType  = _zone->getBiomeType();
+    auto biome      = biomeType == Biome::TEMPERATE ? "temperate" : _zone->getBiome();
     _rng.seed(_zone->getSeed());
     _texture = _director->getTextureCache()->addImage(std::format("biome-{}-background+hd2.png", biome));
 
@@ -251,7 +266,36 @@ void SkyRenderer::updateColors(float deltaTime)
     _gradient->setStartColor(startColor);
     _gradient->setEndColor(endColor);
 
-    // TODO: supernova
+    // 0x1000C4D48: Supernova effect
+    if (auto time = utils::gettime(); time > _supernovaStart && time < _supernovaEnd)
+    {
+        auto proximity = (time - _supernovaStart) / (_supernovaEnd - _supernovaStart);
+        auto colorA    = Color3B::BLACK;  // Bright flash color
+        auto colorB    = Color3B::BLACK;  // Dim flash color
+        auto alpha     = 0.0F;
+
+        if (proximity >= 0.9F)
+        {
+            alpha  = (1.0F - proximity) * 10.0F;
+            colorA = Color3B::WHITE;
+            colorB = color_util::rgbToColor(0xFFFF00);
+        }
+        else if (proximity >= 0.5F)
+        {
+            alpha  = (0.9F - proximity) / 0.4F;
+            colorA = color_util::rgbToColor(0xB42800);
+            colorB = color_util::rgbToColor(0x320000);
+        }
+        else if (proximity >= 0.25F)
+        {
+            alpha  = (0.5F - proximity) * 4.0F;
+            colorA = color_util::rgbToColor(0x320000);
+        }
+
+        auto color = color_util::lerpColor(colorA, colorB, alpha);
+        _gradient->setStartColor(color);
+        _gradient->setEndColor(color_util::lerpColor(color, Color3B::BLACK, rand_0_1() * proximity));
+    }
 
     // 0x1000C500E: Update biome colors
     if (_biomeBatchNode)
@@ -307,6 +351,12 @@ void SkyRenderer::thunder()
     });
     runAction(Sequence::createWithTwoActions(delayTime, playSfx));
     _thunder = 1.0F - distance;
+}
+
+void SkyRenderer::supernova(float duration)
+{
+    _supernovaStart = utils::gettime();
+    _supernovaEnd   = _supernovaStart + duration;
 }
 
 void SkyRenderer::addCloudInRect(const Rect& rect, bool back)
