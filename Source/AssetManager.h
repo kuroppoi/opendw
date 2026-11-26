@@ -44,6 +44,7 @@ inline static const auto kBiomeDesertAtlas      = "biome-desert+hd2.plist"sv;
 inline static const auto kBiomeDesertBgAtlas    = "biome-desert-background+hd2.plist"sv;
 inline static const auto kBiomeHellAtlas        = "biome-hell+hd2.plist"sv;
 inline static const auto kBiomeHellBgAtlas      = "biome-hell-background+hd2.plist"sv;
+inline static const auto kBiomeOceanAtlas       = "biome-ocean+hd2.plist"sv;
 inline static const auto kBiomeSpaceAtlas       = "biome-space+hd2.plist"sv;
 inline static const auto kBiomeTemperateAtlas   = "biome-temperate+hd2.plist"sv;
 inline static const auto kBiomeTemperateBgAtlas = "biome-temperate-background+hd2.plist"sv;
@@ -53,11 +54,13 @@ inline static const auto kBaseAssets = {kGuiAtlas, kTitleAtlas};
 
 // List of assets to be loaded during first-time login
 inline static const auto kGameAssets = {
-    kAccentsAtlas,    kBackAtlas,         kBaseAtlas,         kEffectsAtlas,        kEntitiesAtlas,
-    kFront0Atlas,     kFront1Atlas,       kFrontQualityAtlas, kFrontWholeAtlas,     kInventoryAtlas,
-    kLiquidAtlas,     kMasksAtlas,        kSignsAtlas,        kBiomeArcticAtlas,    kBiomeArcticBgAtlas,
-    kBiomeBrainAtlas, kBiomeBrainBgAtlas, kBiomeDeepAtlas,    kBiomeDesertAtlas,    kBiomeDesertBgAtlas,
-    kBiomeHellAtlas,  kBiomeHellBgAtlas,  kBiomeSpaceAtlas,   kBiomeTemperateAtlas, kBiomeTemperateBgAtlas};
+    kAccentsAtlas,          kBackAtlas,         kBaseAtlas,         kEffectsAtlas,     kEntitiesAtlas,
+    kFront0Atlas,           kFront1Atlas,       kFrontQualityAtlas, kFrontWholeAtlas,  kInventoryAtlas,
+    kLiquidAtlas,           kMasksAtlas,        kSignsAtlas,        kBiomeArcticAtlas, kBiomeArcticBgAtlas,
+    kBiomeBrainAtlas,       kBiomeBrainBgAtlas, kBiomeDeepAtlas,    kBiomeDesertAtlas, kBiomeDesertBgAtlas,
+    kBiomeHellAtlas,        kBiomeHellBgAtlas,  kBiomeOceanAtlas,   kBiomeSpaceAtlas,  kBiomeTemperateAtlas,
+    kBiomeTemperateBgAtlas,
+};
 
 }  // namespace assets
 
