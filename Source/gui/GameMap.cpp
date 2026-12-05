@@ -501,9 +501,10 @@ void GameMap::show()
         _active = true;
         updatePosition();
 
-        for (auto index : _dirtyMetaBlocks)
+        while (!_dirtyMetaBlocks.empty())
         {
-            onMetaBlockChanged(index);
+            // NOTE: updateMetaBlock removes the index from the set so we can't iterate normally
+            onMetaBlockChanged(*_dirtyMetaBlocks.begin());
         }
 
         setVisible(true);
