@@ -279,6 +279,7 @@ void GameMap::ready()
 
     // Peform misc updates
     _eventsMap->removeAllChildren();
+    _dirtyMetaBlocks.clear();
     updatePosition();  // Only fired if already active, which can happen in specific cases
     updateBookmark();
     adjustForSkill();  // Updates all metablocks as well
@@ -378,6 +379,8 @@ void GameMap::updateAllMetaBlocks()
     {
         updateMetaBlock(entry.first, entry.second);
     }
+
+    _dirtyMetaBlocks.clear();
 }
 
 void GameMap::updateMetaBlock(int32_t index, MetaBlock* metaBlock)
@@ -466,8 +469,6 @@ void GameMap::updateMetaBlock(int32_t index, MetaBlock* metaBlock)
         sprite->setPositionNormalized(getMapPointAtBlockPoint(Point(metaBlock->getX(), metaBlock->getY())));
         _metaMap->addChild(sprite, z);
     }
-
-    _dirtyMetaBlocks.erase(index);
 }
 
 void GameMap::adjustForSkill()
@@ -501,12 +502,12 @@ void GameMap::show()
         _active = true;
         updatePosition();
 
-        while (!_dirtyMetaBlocks.empty())
+        for (auto index : _dirtyMetaBlocks)
         {
-            // NOTE: updateMetaBlock removes the index from the set so we can't iterate normally
-            onMetaBlockChanged(*_dirtyMetaBlocks.begin());
+            onMetaBlockChanged(index);
         }
 
+        _dirtyMetaBlocks.clear();
         setVisible(true);
     }
 }
