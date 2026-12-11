@@ -32,6 +32,8 @@ public:
     virtual void updateIconColors();
     virtual void updateIconQuads();
 
+    ax::Rect getLetterRect(ssize_t index) const;
+
     void setIconsEnabled(bool enabled);
 
     float getFontScaleAdjustment() const { return _fontScaleAdjustment; }

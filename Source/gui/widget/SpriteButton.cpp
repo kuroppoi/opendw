@@ -1,6 +1,7 @@
 #include "SpriteButton.h"
 
 #include "gui/widget/MultiLabel.h"
+#include "gui/widget/TextField.h"
 #include "util/AxUtil.h"
 #include "util/MathUtil.h"
 #include "AudioManager.h"
@@ -147,12 +148,14 @@ bool SpriteButton::onTouchBegan(Touch* touch, Event* event)
     if (isScreenPointInRect(location, Camera::getVisitingCamera(), getWorldToNodeTransform(), rect, nullptr))
     {
         AudioManager::getInstance()->playButtonSfx();
+        TextField::detachIME();
 
         if (_callback)
         {
             _callback();
         }
 
+        event->stopPropagation();
         return true;
     }
 

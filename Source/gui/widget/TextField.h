@@ -1,101 +1,153 @@
 #ifndef __TEXT_FIELD_H__
 #define __TEXT_FIELD_H__
 
-#include "ui/UIEditBox/UIEditBox.h"
 #include "axmol.h"
+
+#include "event/EventListenerContainer.h"
 
 namespace opendw
 {
 
-class MultiLabel;
 class Panel;
+class MultiLabel;
 
 /*
- * CLASS: TextField : CCLayer @ 0x1003179B8
- *
- * This implementation uses EditBox as its input backend but it isn't perfect.
- * It'd be nice if you had more control over things like cursor position and text selection...
+ * Widget that handles user text input.
+ * 
+ * TODO: undo & redo actions, error label...
  */
-class TextField : public ax::Node, ax::ui::EditBoxDelegate
+class TextField : public ax::Node, public ax::IMEDelegate, EventListenerContainer
 {
 public:
-    /* FUNC: TextField::dealloc @ 0x100095EAD */
-    ~TextField() override;
+    virtual ~TextField() override;
 
-    static TextField* createWithFont(const std::string& fontFile);
+    /*
+     * Detaches the current active text field.
+     * Because of limitations with how touch input is currently handled,
+     * text fields cannot detach themselves if touch input is swallowed
+     * by a node with a higher priority.
+     * Therefore, you should call this in your onTouchBegan handlers
+     * whenever they stop the propagation of the event.
+     */
+    static void detachIME();
 
-    /* FUNC: TextField::initWithValue:font:color: @ 0x1000948E2 */
-    bool initWithFont(const std::string& fontFile);
+    static TextField* create(std::string_view fontFile = "console+hd.fnt");
 
-    void visit(ax::Renderer* renderer, const ax::Mat4& transform, uint32_t flags) override;
+    bool initWithFont(std::string_view fontFile);
 
-    /* FUNC: TextField::updateLayout @ 0x10009537A */
+    void onEnter() override;
+    void onExit() override;
+
+    void draw(ax::Renderer* renderer, const ax::Mat4& transform, uint32_t flags) override;
+
     void updateLayout();
-
-    /* FUNC: TextField::updateValueLabel @ 0x100094F1D */
     void updateValueLabel();
 
-    /* FUNC: TextField::updateCursor @ 0x1000956C8 */
-    void updateCursor();
+    ax::LayerColor* useColorBackground(const ax::Color4B& color);
+    Panel* usePanelBackground(const std::string& style);
 
-    /* FUNC: TextField::setActive: @ 0x1000952E1 */
-    void setActive(bool active);
-
-    /* FUNC: TextField::usePanelBackground:color: @ 0x100095191 */
-    void setBackgroundStyle(const std::string& style);
-
-    Panel* getBackgroundPanel() const { return _backgroundPanel; }
-
-    void setFont(const std::string& fontFile);
-
-    /* FUNC: TextField::setTitle:font:color: @ 0x100094BAA */
-    void setTitle(const std::string& title);
+    void setTitle(std::string_view title);
     void setTitleColor(const ax::Color3B& color);
+    MultiLabel* getTitleLabel() const { return _titleLabel; }
 
-    /* FUNC: TextField::setValue: @ 0x100094E7C */
+    void setHint(std::string_view hint);
+    void setHintColor(const ax::Color3B& color);
+    MultiLabel* getHintLabel() const { return _hintLabel; }
+
+    std::string filterText(const char* text, ssize_t length);
     void setText(const std::string& text);
     void setTextColor(const ax::Color3B& color);
+    const std::string& getText() const { return _value; }
 
-    /* FUNC: TextField::value @ 0x100095F38 */
-    std::string getText() const { return _editBox->getText(); }
+    void setMaxLength(ssize_t length);
+    ssize_t getMaxLength() const { return _maxLength; }
 
-    /* FUNC: TextField::setHint:font:color: @ 0x100094CAC */
-    void setHint(const std::string& hint);
-    void setHintColor(const ax::Color3B& color);
+    void moveCaret(int direction, bool jump = false);
+    void resetCaretVisibility() { _caretTime = ax::utils::gettime(); }
+    void setCaretPosition(ssize_t position);
+    ssize_t getCaretPosition() const { return _caretPosition; }
+    ssize_t caretPositionForScreenX(float x) const;
 
-    /* FUNC: TextField::setValueMax: @ 0x100095F7C */
-    void setMaxLength(int length) { _editBox->setMaxLength(length); }
+    typedef std::pair<ssize_t, ssize_t> Word;
+    Word findWordAtIndex(ssize_t charIndex) const;
 
-    /* FUNC: TextField::setWidth: @ 0x1000952B5 */
+    bool copySelectionToClipboard();
+    void pasteFromClipboard();
+
+    void selectAll();
+    Word selectWord(ssize_t charIndex);
+    void resetSelection();
+    bool eraseSelection();
+    bool hasSelection() const;
+    ssize_t getSelectionSize() const;
+    std::string getSelectedText() const;
+    void setSelectionColor(const ax::Color4F& color) { _selectionColor = color; }
+
+    void setNextTextField(TextField* textField) { _nextField = textField; }
+    TextField* getNextTextField() const { return _nextField; }
+
+    typedef std::function<void(TextField*)> Callback;
+    void setReturnCallback(Callback callback) { _returnCallback = callback; }
+
     void setWidth(float width);
-
-    /* FUNC: TextField::setPadding: @ 0x1000960E9 */
     void setPadding(float padding);
 
-    /* FUNC: TextField::setPassword: @ 0x1000960C7 */
     void setPassword(bool password);
+    bool isPassword() const { return _password; }
 
-    /* FUNC: TextField::pointerDown:event: @ 0x100095BDF */
+    bool isActive() const { return _active; }
+
+    void onWindowUnfocused(ax::Event* event);
+
     bool onTouchBegan(ax::Touch* touch, ax::Event* event);
+    void onTouchMoved(ax::Touch* touch, ax::Event* event);
 
-    void editBoxEditingDidBegin(ax::ui::EditBox* editBox) override;
-    void editBoxReturn(ax::ui::EditBox* editBox) override;
-    void editBoxTextChanged(ax::ui::EditBox* editBox, std::string_view text) override;
+    typedef ax::EventKeyboard::KeyCode KeyCode;
+    void onKeyPressed(KeyCode key, ax::Event* event);
+
+protected:
+    void insertText(const char* text, size_t length) override;
+    void deleteBackward(size_t length) override;
+    void deleteForward(size_t length);
+    bool canAttachWithIME() override { return !_active; }
+    void didAttachWithIME() override;
+    bool canDetachWithIME() override { return _active; }
+    void didDetachWithIME() override;
 
 private:
-    ax::Label* _titleLabel;   // TextField::titleLabel @ 0x1003123C0
-    MultiLabel* _valueLabel;  // TextField::valueLabel @ 0x100312398
-    ax::Label* _hintLabel;    // TextField::hintLabel @ 0x1003123C8
-    Panel* _backgroundPanel;  // TextField::valueBackground 0x1003123E8
-    float _width;             // TextField::width @ 0x1003123A0
-    float _padding;           // TextField::padding @ 0x100312380
-    bool _password;           // TextField::password @ 0x1003123F0
-    bool _cursorVisible;      // TextField::cursorVisible @ 0x1003123B0
-    ax::EventListenerTouchOneByOne* _touchListener;
-    ax::BMFontConfiguration* _fontConfiguration;
-    ax::ui::EditBox* _editBox;
+    inline static TextField* sActiveTextField = nullptr;
+
+    ax::EventListenerKeyboard* _keyListener;
+    ax::BMFontConfiguration* _fontConfiguration;  // Font configuration for filtering unsupported characters
     ax::ClippingRectangleNode* _clippingNode;
+    ax::Node* _background;
+    ax::DrawNode* _clippedDrawNode;  // Selection highlight
+    ax::DrawNode* _drawNode;  // Caret
+    MultiLabel* _titleLabel;
+    MultiLabel* _hintLabel;
+    MultiLabel* _valueLabel;
+    std::string _value;
+    ax::Rect _valueRect;
+    ssize_t _maxLength;
+    ssize_t _caretPosition;
+    ssize_t _selectionIndex;  // Index at which text selection began
+    ax::Color4F _selectionColor;
+    Word _selectedWord;  // Starting word for word selection mode
+    TextField* _nextField;
+    Callback _returnCallback;
+    bool _wordSelectionMode;
+    int _fastClickCount;
+    ax::Point _previousTouchLocation;
+    double _lastClickAt;
+    double _caretTime;  // Used for caret blinking
+    float _currentLabelOffset;  // Current X offset of the value label
+    bool _labelPositionNeedsUpdate;
+    float _width;
+    float _padding;
+    bool _password;
+    bool _valueDirty;
     bool _layoutDirty;
+    bool _active;
 };
 
 }  // namespace opendw

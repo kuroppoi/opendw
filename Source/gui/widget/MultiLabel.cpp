@@ -7,6 +7,7 @@
 #define ICON_ATLAS "guiv2.png"
 #define ICON_CHAR  '\0'  // Character that represents custom icons
 #define TAB_CHAR   0x9
+#define SPACE_CHAR 0x20
 
 USING_NS_AX;
 
@@ -258,6 +259,23 @@ void MultiLabel::setIconsEnabled(bool enabled)
         _rawText              = "";
         setString(text);
     }
+}
+
+Rect MultiLabel::getLetterRect(ssize_t index) const
+{
+    if (index < 0 || index >= _lettersInfo.size())
+    {
+        return Rect::ZERO;
+    }
+
+    auto& letterInfo = _lettersInfo[index];
+    FontLetterDefinition definition;
+    _fontAtlas->getLetterDefinitionForChar(letterInfo.utf32Char, definition);
+    auto width  = _fontScale * (letterInfo.utf32Char == SPACE_CHAR ? definition.xAdvance : definition.width);
+    auto height = _fontScale * definition.height;
+    auto x      = letterInfo.positionX + _linesOffsetX[letterInfo.lineIndex];
+    auto y      = letterInfo.positionY - height + _letterOffsetY;
+    return Rect(x, y, width, height);
 }
 
 }  // namespace opendw

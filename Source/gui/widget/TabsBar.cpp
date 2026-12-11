@@ -1,6 +1,7 @@
 #include "TabsBar.h"
 
 #include "gui/widget/TabsBarDelegate.h"
+#include "gui/widget/TextField.h"
 #include "util/AxUtil.h"
 #include "util/MathUtil.h"
 #include "AudioManager.h"
@@ -270,7 +271,9 @@ bool TabsBar::onTouchBegan(Touch* touch, Event* event)
                                 rect, nullptr))
         {
             AudioManager::getInstance()->playButtonSfx();
+            TextField::detachIME();
             selectTab(child->getTag());
+            event->stopPropagation();
             return true;
         }
     }

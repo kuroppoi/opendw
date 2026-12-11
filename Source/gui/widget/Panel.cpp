@@ -1,5 +1,6 @@
 #include "Panel.h"
 
+#include "gui/widget/TextField.h"
 #include "util/AxUtil.h"
 #include "util/MathUtil.h"
 #include "CommonDefs.h"
@@ -403,6 +404,8 @@ bool Panel::onTouchBegan(Touch* touch, Event* event)
 
     if (isScreenPointInRect(location, Camera::getVisitingCamera(), getWorldToNodeTransform(), rect, nullptr))
     {
+        TextField::detachIME();  // Detach first in case onPointerDown activates a new one
+
         if (onPointerDown(touch))
         {
             event->stopPropagation();

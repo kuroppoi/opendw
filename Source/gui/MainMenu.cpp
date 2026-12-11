@@ -355,6 +355,7 @@ void MainMenu::addMenuButtons(const std::string& actionTitle, const Callback& ac
         actionButton->setColor(color_util::rgbToColor(0x64E864));
         ax_util::runBlinkSequence(actionButton, color_util::rgbToColor(0x32B632), actionButton->getColor());
         _currentMenu->addChild(actionButton, 1);
+        _currentMenuAction = actionCallback;
     }
 }
 
@@ -503,8 +504,8 @@ void MainMenu::showLoginMenu()
     auto passwordField = createMenuTextField("Password", "", usernameField);
     passwordField->setPassword(true);
     addMenuButtons("Login", [=]() {
-        auto username = usernameField->getText();
-        auto password = passwordField->getText();
+        auto& username = usernameField->getText();
+        auto& password = passwordField->getText();
 
         if (!username.empty() && !password.empty())
         {
@@ -521,7 +522,7 @@ void MainMenu::showRegistrationMenu()
     auto usernameField =
         createMenuTextField("Username", "Your in-game name. You can use letters, numbers, dashes and periods.");
     addMenuButtons("Go", [=]() {
-        auto username = usernameField->getText();
+        auto& username = usernameField->getText();
 
         if (!username.empty())
         {
@@ -539,7 +540,7 @@ void MainMenu::showForgotPasswordMenu()
                                           "If your account exists you will receive an e-mail with a token that can be "
                                           "used to reset your password on the next screen.");
     addMenuButtons("Go", [=]() {
-        auto email = emailField->getText();
+        auto& email = emailField->getText();
 
         if (!email.empty())
         {
@@ -557,8 +558,8 @@ void MainMenu::showResetPasswordMenu()
     auto tokenField    = createMenuTextField("Password Reset Roken");
     auto passwordField = createMenuTextField("New Password", "", tokenField);
     addMenuButtons("Go", [=]() {
-        auto token    = tokenField->getText();
-        auto password = passwordField->getText();
+        auto& token    = tokenField->getText();
+        auto& password = passwordField->getText();
 
         if (!token.empty() && !password.empty())
         {
@@ -613,7 +614,7 @@ void MainMenu::showServerMenu()
     serverField->setMaxLength(128);
     serverField->setText(std::string(currentValue));
     addMenuButtons("Save", [=]() {
-        auto newValue = serverField->getText();
+        auto& newValue = serverField->getText();
 
         if (newValue.empty() || newValue == currentValue)
         {
@@ -709,15 +710,31 @@ TextField* MainMenu::createMenuTextField(const std::string& title, const std::st
 {
     auto& contentSize = _currentMenu->getContentSize();
     auto offsetY      = previous ? previous->getPositionY() - 10.0F : contentSize.height - 15.0F;
-    auto textField    = TextField::createWithFont("console+hd.fnt");
+    auto textField    = TextField::create("console+hd.fnt");
     textField->setTitle(title);
     textField->setTextColor(color_util::rgbToColor(0xFFDC0A));
     textField->setHint(hint);
     textField->setWidth(contentSize.width - 40.0F);
-    textField->getBackgroundPanel()->setBorderScale(1.0F / ax_util::getDisplayedScale(_currentMenu));
+    textField->usePanelBackground("input/border")->setBorderScale(1.0F / ax_util::getDisplayedScale(_currentMenu));
     textField->updateLayout();
     textField->setPosition(25.0F, offsetY - textField->getContentSize().height);
-    textField->setActive(!previous);
+    textField->setReturnCallback([=](TextField*) {
+        if (_currentMenuAction)
+        {
+            _currentMenuAction();
+        }
+    });
+
+    if (!previous)
+    {
+        textField->attachWithIME();   
+    }
+    else
+    {
+        previous->setNextTextField(textField);
+        previous->setReturnCallback(nullptr);
+    }
+
     _currentMenu->addChild(textField);
     return textField;
 }

@@ -132,6 +132,7 @@ private:
     ax::ProgressTimer* _progressBar;
     ax::Node* _currentMenu;
     MenuType _currentMenuType;
+    Callback _currentMenuAction;
     double _nextEntityAt;
     float _nextEntityDirection;
 };

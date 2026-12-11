@@ -174,8 +174,9 @@ bool GameManager::init()
     // TODO: add support for other platforms
 #if defined(AX_PLATFORM_PC)
     _inputManager = DefaultInputManager::createWithGame(this);
-    auto renderViewImpl = static_cast<RenderViewImpl*>(_director->getRenderView());
-    glfwSetCursorEnterCallback(renderViewImpl->getWindow(), glfwCursorEnterCallback);
+    auto* window = static_cast<RenderViewImpl*>(_director->getRenderView())->getWindow();
+    glfwSetInputMode(window, GLFW_LOCK_KEY_MODS, GLFW_TRUE);
+    glfwSetCursorEnterCallback(window, glfwCursorEnterCallback);
 #else
     AXASSERT(!"Unsupported platform");
 #endif
