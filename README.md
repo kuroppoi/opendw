@@ -28,7 +28,7 @@ and minor quality of life improvements so that it can be experienced on Windows 
 
 ### Prerequisites
 - Visual Studio 2022
-- Axmol Engine [v2.11.3](https://github.com/axmolengine/axmol/releases/tag/v2.11.3)
+- Axmol Engine [v2.11.7](https://github.com/axmolengine/axmol/releases/tag/v2.11.7)
 
 > [!IMPORTANT]  
 > Game assets are not included, so if you want to build from source you will have to provide them yourself.\
