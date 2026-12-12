@@ -1,10 +1,13 @@
 #include "TabsBar.h"
 
+#include "gui/widget/MultiLabel.h"
 #include "gui/widget/TabsBarDelegate.h"
 #include "gui/widget/TextField.h"
 #include "util/AxUtil.h"
+#include "util/ColorUtil.h"
 #include "util/MathUtil.h"
 #include "AudioManager.h"
+#include "CommonDefs.h"
 
 #define UPDATE_PROPERTY(__PROPERTY__, __VALUE__) \
     do                                           \
@@ -12,7 +15,7 @@
         if (__PROPERTY__ != __VALUE__)           \
         {                                        \
             __PROPERTY__ = __VALUE__;            \
-            _tabsDirty   = true;                 \
+            _layoutDirty = true;                 \
         }                                        \
     } while (0)
 
@@ -21,39 +24,216 @@ USING_NS_AX;
 namespace opendw
 {
 
-TabsBar::~TabsBar()
+// TabNode
+
+TabNode* TabNode::create(TabsBar* tabsBar)
 {
-    _eventDispatcher->removeEventListener(_touchListener);
+    CREATE_INIT(TabNode, init, tabsBar);
 }
 
-bool TabsBar::init()
+bool TabNode::init(TabsBar* tabsBar)
 {
-    if (!Node::init())
+    if (!tabsBar || !Node::init())
     {
         return false;
     }
 
-    _maxColumns  = 0;
-    _selectedTab = -1;
-    _delegate    = nullptr;
-    setBackground("tabs/dot");
-    setBackgroundScale(1.0F);
-    setBackgroundColor(Color3B::WHITE);
-    setSelectedBackground("tabs/dot-selected");
-    setSelectedBackgroundColor(Color3B::WHITE);
-    setImageColor(Color3B::WHITE);
-    setSelectedImageColor(Color3B::WHITE);
+    // Create background
+    _background = Sprite::createWithSpriteFrame(tabsBar->_backgroundFrame);
+    _background->setAnchorPoint(Point::ANCHOR_BOTTOM_LEFT);
+    addChild(_background);
 
-    // Create touch listener
-    _touchListener               = EventListenerTouchOneByOne::create();
+    // Create label
+    _label = MultiLabel::createWithBMFont("console+hd.fnt", "");
+    _label->setPosition(_contentSize * 0.5F);
+    _label->setScale(0.55F);
+    _label->setVisible(false);
+    addChild(_label, 2);
+
+    _tabsBar = tabsBar;
+    _index = -1;
+    setCascadeOpacityEnabled(true);
+    return true;
+}
+
+void TabNode::visit(Renderer* renderer, const Mat4& transform, uint32_t flags)
+{
+    if (isVisible() && _layoutDirty)
+    {
+        updateLayout();
+    }
+
+    Node::visit(renderer, transform, flags);
+}
+
+void TabNode::updateLayout()
+{
+    AXASSERT(_index >= 0, "Tab index not set");
+    _background->setScale(_tabsBar->_backgroundScale);
+    setContentSize(math_util::getScaledSize(_background));
+
+    if (_imageSprite)
+    {
+        _imageSprite->setPosition(_contentSize * 0.5F);
+        math_util::scaleToSize(_imageSprite, _contentSize * 0.7F, true);
+    }
+
+    _label->setPosition(_contentSize * 0.5F);
+    updateSelection();
+    _layoutDirty = false;
+}
+
+void TabNode::updateSelection()
+{
+    _background->setSpriteFrame(_selected ? _tabsBar->_selectedBackgroundFrame : _tabsBar->_backgroundFrame);
+    _background->setColor(_selected ? _tabsBar->_selectedBackgroundColor : _tabsBar->_backgroundColor);
+
+    if (_imageSprite)
+    {
+        _imageSprite->setColor(_selected ? _tabsBar->_selectedImageColor : _tabsBar->_imageColor);
+    }
+
+    _label->setColor(_selected ? _tabsBar->_selectedLabelColor : _tabsBar->_labelColor);
+
+    if (_target)
+    {
+        _target->setVisible(_selected);
+    }
+}
+
+TabNode* TabNode::setText(std::string_view text)
+{
+    _label->setString(text);
+    _label->setVisible(!text.empty());
+    _layoutDirty = true;
+    return this;
+}
+
+TabNode* TabNode::setImage(std::string_view frameName)
+{
+    if (auto* frame = SpriteFrameCache::getInstance()->getSpriteFrameByName(frameName))
+    {
+        return setImage(Sprite::createWithSpriteFrame(frame));
+    }
+
+    return setImage(nullptr);
+}
+
+TabNode* TabNode::setImage(Sprite* sprite)
+{
+    if (_imageSprite != sprite)
+    {
+        if (_imageSprite)
+        {
+            _imageSprite->removeFromParent();
+        }
+
+        _imageSprite = sprite;
+        addChild(sprite, 1);
+        _layoutDirty = true;
+    }
+
+    return this;
+}
+
+TabNode* TabNode::setTarget(Node* target)
+{
+    if (target)
+    {
+        target->setVisible(false);
+    }
+
+    _target = target;
+    return this;
+}
+
+TabNode* TabNode::setValue(const Value& value)
+{
+    _value = value;  // Copy
+    return this;
+}
+
+void TabNode::setSelected(bool selected)
+{
+    if (_selected != selected)
+    {
+        _selected = selected;
+        updateSelection();
+    }
+}
+
+// TabsBar
+
+TabsBar* TabsBar::createWithBackground(std::string_view frameName)
+{
+    CREATE_INIT(TabsBar, initWithBackground, frameName);
+}
+
+TabsBar* TabsBar::createWithBackground(SpriteFrame* frame)
+{
+    CREATE_INIT(TabsBar, initWithBackground, frame);
+}
+
+bool TabsBar::init()
+{
+    if (!initWithBackground("tabs/dot"))
+    {
+        return false;
+    }
+
+    setSelectedBackground("tabs/dot-selected");
+    return true;
+}
+
+bool TabsBar::initWithBackground(std::string_view frameName)
+{
+    if (auto* frame = SpriteFrameCache::getInstance()->getSpriteFrameByName(frameName))
+    {
+        return initWithBackground(frame);
+    }
+
+    return false;
+}
+
+bool TabsBar::initWithBackground(SpriteFrame* frame)
+{
+    if (!frame || !Node::init())
+    {
+        return false;
+    }
+
+    _backgroundFrame         = frame;
+    _backgroundScale         = 1.0F;
+    _backgroundColor         = Color3B::WHITE;
+    _selectedBackgroundFrame = _backgroundFrame;
+    _selectedBackgroundColor = _backgroundColor;
+    _imageColor              = Color3B::WHITE;
+    _selectedImageColor      = _imageColor;
+    _labelColor              = color_util::rgbToColor(0xFFF032);
+    _selectedLabelColor      = _labelColor;
+    _layoutDirty             = true;
+    setCascadeOpacityEnabled(true);
+    return true;
+}
+
+void TabsBar::onEnter()
+{
+    Node::onEnter();
+    _touchListener = EventListenerTouchOneByOne::create();
     _touchListener->onTouchBegan = AX_CALLBACK_2(TabsBar::onTouchBegan, this);
     _eventDispatcher->addEventListenerWithSceneGraphPriority(_touchListener, this);
-    return true;
+}
+
+void TabsBar::onExit()
+{
+    _eventDispatcher->removeEventListener(_touchListener);
+    _touchListener = nullptr;
+    Node::onExit();
 }
 
 void TabsBar::visit(Renderer* renderer, const Mat4& transform, uint32_t flags)
 {
-    if (isVisible() && _tabsDirty)
+    if (isVisible() && _layoutDirty)
     {
         updateLayout();
     }
@@ -63,165 +243,150 @@ void TabsBar::visit(Renderer* renderer, const Mat4& transform, uint32_t flags)
 
 void TabsBar::updateLayout()
 {
-    removeAllChildren();
-    auto rows = _maxColumns > 0 ? (ssize_t)ceil(_tabs.size() / (double)_maxColumns) : 1;
+    auto rows     = _maxColumns > 0 ? (ssize_t)ceil(_tabs.size() / (double)_maxColumns) : 1;
+    auto paddingX = MAX(_padding, _horizontalPadding);
 
-    // Create tab selectors
+    // Update tab layout
     for (ssize_t i = 0; i < _tabs.size(); i++)
     {
-        auto& tab = _tabs[i];
-
-        // Create background sprite
-        auto background = Sprite::createWithSpriteFrame(_background);
-        background->setCascadeOpacityEnabled(true);
-        background->setAnchorPoint(Point::ANCHOR_BOTTOM_LEFT);
-        background->setScale(_backgroundScale);
-        background->setColor(_backgroundColor);
-        background->setTag(i);
-        addChild(background, 1);
-        auto size = math_util::getScaledSize(background);
+        auto* tab = _tabs[i];
+        tab->setIndex(i);
+        tab->updateLayout();
+        auto& tabSize = tab->getContentSize();
 
         if (_maxColumns > 0)
         {
             auto row = i / _maxColumns;
-            background->setPosition(size.width * (i % _maxColumns), (rows - 1) * size.height - row * size.height);
+            auto x   = (i % _maxColumns) * (tabSize.width + paddingX);
+            auto y   = (rows - 1) * (tabSize.height + _padding) - row * (tabSize.height + _padding);
+            tab->setPosition(x, y);
         }
         else
         {
-            background->setPositionX(size.width * i);
-        }
-
-        // Create selected sprite
-        auto selected = Sprite::createWithSpriteFrame(_selectedBackground);
-        selected->setAnchorPoint(Vec2::ANCHOR_BOTTOM_LEFT);
-        selected->setColor(_selectedBackgroundColor);
-        selected->setTag(SELECTED_SPRITE_TAG);
-        selected->setVisible(_selectedTab == i);
-        background->addChild(selected, 1);
-
-        // Create image sprite
-        if (!tab.image.empty())
-        {
-            auto sprite = Sprite::createWithSpriteFrameName(tab.image);
-            sprite->setPosition(size * 0.5F);
-            sprite->setTag(IMAGE_SPRITE_TAG);
-            sprite->setColor(_selectedTab == i ? _selectedImageColor : _imageColor);
-            math_util::scaleToSize(sprite, size * 0.7F, true);
-            background->addChild(sprite, 2);
+            auto x = i * (tabSize.width + paddingX);
+            tab->setPositionX(x);
         }
     }
 
-    if (_selectedTab != -1)
-    {
-        selectTab(_selectedTab);
-    }
-
-    // Update content size
-    auto cols   = _maxColumns > 0 ? MIN(_tabs.size(), _maxColumns) : _tabs.size();
-    auto& size  = _background->getOriginalSize();
-    auto width  = cols * size.width * _backgroundScale;
-    auto height = rows * size.height * _backgroundScale;
+    // Recalculate content size
+    auto cols    = _maxColumns > 0 ? MIN(_tabs.size(), _maxColumns) : _tabs.size();
+    auto tabSize = _backgroundFrame->getOriginalSize() * _backgroundScale;
+    auto width   = cols * tabSize.width + (MAX(0, cols - 1) * paddingX);
+    auto height  = rows * tabSize.height + (MAX(0, rows - 1) * _padding);
     setContentSize({width, height});
-    _tabsDirty = false;
+    _layoutDirty = false;
 }
 
-void TabsBar::addTab(const std::string& image, Node* target)
+TabNode* TabsBar::addTab()
 {
-    Tab tab;
-    tab.image  = image;
-    tab.target = target;
+    auto* tab = TabNode::create(this);
     _tabs.push_back(tab);
+    addChild(tab);
 
-    if (target)
+    if (!_selectedTab)
     {
-        target->setVisible(false);
+        selectTab(tab);
     }
 
-    _tabsDirty = true;
-
-    if (_selectedTab == -1)
-    {
-        _selectedTab = _tabs.size() - 1;
-    }
-}
-
-void TabsBar::addTab(Node* target)
-{
-    addTab("", target);
+    _layoutDirty = true;
+    return tab;
 }
 
 void TabsBar::removeTab(ssize_t index)
 {
-    AX_ASSERT(index >= 0 && index < _tabs.size());
-    _tabs.erase(_tabs.begin() + index);
-    _selectedTab = MIN(_selectedTab, _tabs.size() - 1);
-    _tabsDirty   = true;
+    if (index >= 0 && index < _tabs.size())
+    {
+        auto it = _tabs.begin() + index;
+        auto* tab = *it;
+        _tabs.erase(it);
+
+        if (tab == _selectedTab)
+        {
+            _selectedTab = nullptr;
+        }
+
+        tab->removeFromParent();
+        _layoutDirty = true;
+    }
+}
+
+void TabsBar::removeTab(TabNode* tab)
+{
+    if (auto it = std::find(_tabs.begin(), _tabs.end(), tab); it != _tabs.end())
+    {
+        _tabs.erase(it);
+
+        if (tab == _selectedTab)
+        {
+            _selectedTab = nullptr;
+        }
+
+        tab->removeFromParent();
+        _layoutDirty = true;
+    }
 }
 
 void TabsBar::removeAllTabs()
 {
-    _tabs.clear();
-    _selectedTab = -1;
-    _tabsDirty   = true;
+    if (_tabs.empty())
+    {
+        return;
+    }
+
+    for (auto it = _tabs.begin(); it != _tabs.end(); it++)
+    {
+        auto* tab = *it;
+        it = _tabs.erase(it);
+        tab->removeFromParent();
+    }
+
+    _selectedTab = nullptr;
+    _layoutDirty = true;
+}
+
+TabNode* TabsBar::getTab(ssize_t index) const
+{
+    return index >= 0 && index < _tabs.size() ? _tabs[index] : nullptr;
 }
 
 void TabsBar::selectTab(ssize_t index)
 {
-    AX_ASSERT(index >= 0 && index < _tabs.size());
+    selectTab(getTab(index));
+}
 
-    if (_selectedTab != -1)
+void TabsBar::selectTab(TabNode* tab)
+{
+    // Clear old tab selection
+    if (_selectedTab)
     {
-        auto oldTab = getChildByTag(_selectedTab);
-        oldTab->getChildByTag(SELECTED_SPRITE_TAG)->setVisible(false);
-        auto target = _tabs[_selectedTab].target;
+        _selectedTab->setSelected(false);
+    }
 
-        if (target)
+    // Update new tab selection
+    if (tab && tab->getParent() == this)
+    {
+        tab->setSelected(true);
+        _selectedTab = tab;
+
+        if (_delegate)
         {
-            target->setVisible(false);
-        }
-
-        auto image = oldTab->getChildByTag(IMAGE_SPRITE_TAG);
-
-        if (image)
-        {
-            image->setColor(_imageColor);
+            _delegate->onTabSelected(this, tab->getIndex());
         }
     }
-
-    auto newTab = getChildByTag(index);
-    newTab->getChildByTag(SELECTED_SPRITE_TAG)->setVisible(true);
-    auto target = _tabs[index].target;
-
-    if (target)
+    else
     {
-        target->setVisible(true);
-    }
-
-    auto image = newTab->getChildByTag(IMAGE_SPRITE_TAG);
-
-    if (image)
-    {
-        image->setColor(_selectedImageColor);
-    }
-
-    _selectedTab = index;
-
-    if (_delegate)
-    {
-        _delegate->onTabSelected(this, index);
+        _selectedTab = nullptr;
     }
 }
 
-void TabsBar::setMaxColumns(ssize_t maxColumns)
+ssize_t TabsBar::getSelectedTabIndex() const
 {
-    UPDATE_PROPERTY(_maxColumns, maxColumns);
+    return _selectedTab ? _selectedTab->getIndex() : -1;
 }
 
-void TabsBar::setBackground(const std::string& frameName)
+const Value& TabsBar::getSelectedValue() const
 {
-    auto frame = SpriteFrameCache::getInstance()->getSpriteFrameByName(frameName);
-    AX_ASSERT(frame);
-    UPDATE_PROPERTY(_background, frame);
+    return _selectedTab ? _selectedTab->getValue() : Value::Null;
 }
 
 void TabsBar::setBackgroundScale(float scale)
@@ -234,11 +399,15 @@ void TabsBar::setBackgroundColor(const Color3B& color)
     UPDATE_PROPERTY(_backgroundColor, color);
 }
 
-void TabsBar::setSelectedBackground(const std::string& frameName)
+void TabsBar::setSelectedBackground(SpriteFrame* frame)
 {
-    auto frame = SpriteFrameCache::getInstance()->getSpriteFrameByName(frameName);
-    AX_ASSERT(frame);
-    UPDATE_PROPERTY(_selectedBackground, frame);
+    UPDATE_PROPERTY(_selectedBackgroundFrame, frame ? frame : _backgroundFrame);
+}
+
+void TabsBar::setSelectedBackground(std::string_view frameName)
+{
+    auto* frame = SpriteFrameCache::getInstance()->getSpriteFrameByName(frameName);
+    setSelectedBackground(frame);
 }
 
 void TabsBar::setSelectedBackgroundColor(const Color3B& color)
@@ -256,6 +425,31 @@ void TabsBar::setSelectedImageColor(const Color3B& color)
     UPDATE_PROPERTY(_selectedImageColor, color);
 }
 
+void TabsBar::setLabelColor(const Color3B& color)
+{
+    UPDATE_PROPERTY(_labelColor, color);
+}
+
+void TabsBar::setSelectedLabelColor(const Color3B& color)
+{
+    UPDATE_PROPERTY(_selectedLabelColor, color);
+}
+
+void TabsBar::setMaxColumns(int maxColumns)
+{
+    UPDATE_PROPERTY(_maxColumns, maxColumns);
+}
+
+void TabsBar::setPadding(float padding)
+{
+    UPDATE_PROPERTY(_padding, padding);
+}
+
+void TabsBar::setHorizontalPadding(float padding)
+{
+    UPDATE_PROPERTY(_horizontalPadding, padding);
+}
+
 bool TabsBar::onTouchBegan(Touch* touch, Event* event)
 {
     if (!ax_util::isNodeVisible(this))
@@ -263,16 +457,16 @@ bool TabsBar::onTouchBegan(Touch* touch, Event* event)
         return false;
     }
 
-    for (const auto& child : _children)
+    for (auto* tab : _tabs)
     {
-        auto rect = Rect(Point::ZERO, child->getContentSize());
+        Rect rect;
+        rect.size = tab->getContentSize();
 
-        if (isScreenPointInRect(touch->getLocation(), Camera::getVisitingCamera(), child->getWorldToNodeTransform(),
-                                rect, nullptr))
+        if (isScreenPointInRect(touch->getLocation(), Camera::getVisitingCamera(), tab->getWorldToNodeTransform(), rect, nullptr))
         {
             AudioManager::getInstance()->playButtonSfx();
             TextField::detachIME();
-            selectTab(child->getTag());
+            selectTab(tab);
             event->stopPropagation();
             return true;
         }

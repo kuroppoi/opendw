@@ -91,19 +91,17 @@ void ItemContainer::updateLayout()
 
     if (!_categories.empty())
     {
-        _categoryTabs = TabsBar::create();
-        _categoryTabs->setCascadeOpacityEnabled(true);
+        _categoryTabs = TabsBar::createWithBackground("inventory/tabs/square/regular-faded");
         _categoryTabs->setMaxColumns((ssize_t)ceil(_categories.size() / 2.0F));  // Max 2 rows
         _categoryTabs->setSelectedBackgroundColor(color_util::rgbToColor(0xD68901));
         _categoryTabs->setImageColor(color_util::rgbToColor(0x2B2121));
-        _categoryTabs->setBackground("inventory/tabs/square/regular-faded");
         _categoryTabs->setSelectedBackground("inventory/tabs/square/regular");
         _categoryTabs->setDelegate(this);
         _categoryTabs->setAnchorPoint(Point::ANCHOR_MIDDLE_BOTTOM);
 
         for (auto& category : _categories)
         {
-            _categoryTabs->addTab(category);
+            _categoryTabs->addTab()->setImage(category);
         }
 
         addChild(_categoryTabs, 5);
@@ -124,7 +122,6 @@ void ItemContainer::updateLayout()
     if (_pageCount > 0)
     {
         _pageTabs = TabsBar::create();
-        _pageTabs->setCascadeOpacityEnabled(true);
         _pageTabs->setAnchorPoint(Point::ANCHOR_MIDDLE_BOTTOM);
         _pageTabs->setPosition(_containerSize.width * 0.5F, currentY);
         _pageTabs->setBackgroundScale(0.7F);
@@ -173,12 +170,17 @@ void ItemContainer::updatePageTabs()
 
     while (_pageCount > _pageTabs->getTabCount())
     {
-        _pageTabs->addTab(nullptr);
+        _pageTabs->addTab();
     }
 
     while (_pageCount < _pageTabs->getTabCount())
     {
         _pageTabs->removeTab(_pageTabs->getTabCount() - 1);
+    }
+
+    if (!_pageTabs->getSelectedTab())
+    {
+        _pageTabs->selectTab(_pageCount - 1);
     }
 
     _pageTabs->setVisible(_pageCount > 1);
@@ -335,7 +337,7 @@ void ItemContainer::setCurrentCategory(int64_t category)
 {
     if (_currentCategory != category && !_categories.empty() && category >= 0 && category < _categories.size())
     {
-        if (category != _categoryTabs->getSelectedTab())
+        if (category != _categoryTabs->getSelectedTabIndex())
         {
             _categoryTabs->selectTab(category);  // TabsBar delegate will call this function again
             return;
@@ -387,7 +389,7 @@ void ItemContainer::setCurrentPage(ssize_t page)
 {
     if (_currentPage != page && _pageCount > 0 && page >= 0 && page < _pageCount)
     {
-        if (page != _pageTabs->getSelectedTab())
+        if (page != _pageTabs->getSelectedTabIndex())
         {
             _pageTabs->selectTab(page);  // TabsBar delegate will call this function again
             return;

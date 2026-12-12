@@ -697,7 +697,7 @@ void MainMenu::showNews(const std::vector<News>& news)
         if (count > 1)
         {
             node->setPositionY(tabs->getPositionY() - 15.0F);
-            tabs->addTab(node);
+            tabs->addTab()->setTarget(node);
         }
         else
         {
