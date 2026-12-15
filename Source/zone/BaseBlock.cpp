@@ -781,7 +781,8 @@ void BaseBlock::startMining(BlockLayer layer, Item* tool)
         duration *= item->isDiggable() ? 0.654F : 2.5F;
     }
 
-    if (tool && tool->getUseMask() > 0)
+    // Prevent insta mining blocks when trying to use them
+    if (item->getUseMask() > 0)
     {
         duration = clampf(duration, 0.4F, 999.0F);
     }
