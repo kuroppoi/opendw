@@ -21,8 +21,8 @@ void GameCommandBlockMeta::run()
         auto x         = data[0].asInt();
         auto y         = data[1].asInt();
         auto& metadata = data[2].isNull() ? ValueMapNull : data[2].asValueMap();
-        auto code      = map_util::getInt32(metadata, "i", -1);
-        auto item      = code == -1 ? nullptr : config->getItemForCode(code);
+        auto code      = map_util::getInt32(metadata, "i");
+        auto item      = code == 0 ? nullptr : config->getItemForCode(code);
         zone->setMetaBlock(x, y, item, metadata);
     }
 }
