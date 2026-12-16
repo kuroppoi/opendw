@@ -863,6 +863,12 @@ void TextField::onKeyPressed(KeyCode key, Event* event)
     case KeyCode::KEY_ESCAPE:
     {
         detachWithIME();
+
+        if (_cancelCallback)
+        {
+            _cancelCallback(this);
+        }
+
         break;
     }
     // [Delete] - Delete character or word forward

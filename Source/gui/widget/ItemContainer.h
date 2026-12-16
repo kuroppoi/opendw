@@ -3,8 +3,6 @@
 
 #include "axmol.h"
 
-#include "gui/widget/TabsBarDelegate.h"
-
 namespace opendw
 {
 
@@ -12,7 +10,7 @@ class GameGui;
 class ItemSprite;
 class TabsBar;
 
-class ItemContainer : public ax::Node, public TabsBarDelegate
+class ItemContainer : public ax::Node
 {
 public:
     typedef std::function<void(int64_t)> TabsBarCallback;
@@ -57,8 +55,6 @@ public:
 
     void setOrganizable(bool organizable) { _organizable = organizable; }
     bool isOrganizable() const { return _organizable; }
-
-    void onTabSelected(TabsBar* tabsBar, ssize_t index) override;
 
 protected:
     struct SlotSprite

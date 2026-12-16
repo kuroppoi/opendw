@@ -10,6 +10,7 @@
 #include "graphics/backend/MaskedSprite.h"
 #include "graphics/WorldLayerRenderer.h"
 #include "graphics/WorldRenderer.h"
+#include "gui/GameGui.h"
 #include "network/tcp/MessageIdent.h"
 #include "physics/ChipmunkSpace.h"
 #include "physics/Physical.h"
@@ -747,6 +748,10 @@ void BaseBlock::useLayer(BlockLayer layer, bool sendMessage)
                     sendUseMessageForLayer(layer);
                 }
             }
+            else if (key == "dialog")
+            {
+                GameGui::getMain()->showDialog(map, this);
+            }
         }
     }
 }
@@ -850,7 +855,8 @@ void BaseBlock::completeMining(BlockLayer layer)
     }
 
     // TODO: track statistic
-    // TODO: fire events
+    // TODO: fire playerDidMineItem event
+    _zone->getEventDispatcher()->dispatchCustomEvent(events::kPlayerMinedBlock, this);
 }
 
 void BaseBlock::cleanupMiningAction()

@@ -141,6 +141,7 @@ bool GameMap::initWithZone(WorldZone* zone)
     _rangefinderButton->setCallback([=]() { GameGui::getMain()->toggleProtectorRangeVisibility(); });
     _infoPanel->addChild(_rangefinderButton, 3);
 
+    sMain = this;
     return true;
 }
 

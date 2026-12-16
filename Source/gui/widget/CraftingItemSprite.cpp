@@ -4,8 +4,10 @@
 #include "base/Player.h"
 #include "base/Recipe.h"
 #include "gui/widget/MultiLabel.h"
+#include "gui/GameGui.h"
 #include "util/ColorUtil.h"
 #include "util/MathUtil.h"
+#include "util/StringUtil.h"
 #include "AudioManager.h"
 #include "CommonDefs.h"
 
@@ -46,10 +48,15 @@ bool CraftingItemSprite::initWithRecipe(Recipe* recipe, bool ownsRecipe)
 
 void CraftingItemSprite::activate()
 {
-    // TODO: implement warning dialog
-
     if (_makeable)
     {
+        if (_recipe->shouldWarn())
+        {
+            auto title = std::format("Craft {}?", string_util::toLowerCase(_recipe->getItem()->getTitle()));
+            GameGui::getMain()->showConfirmDialog(title, [=](Dialog*) { attemptMake(); });
+            return;
+        }
+
         attemptMake();
     }
 }

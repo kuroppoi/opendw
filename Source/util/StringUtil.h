@@ -26,6 +26,9 @@ std::string join(const T& t, const std::string& separator = ", ")
     return result.str();
 }
 
+std::string toUpperCase(const std::string& string);
+std::string toLowerCase(const std::string& string);
+
 }  // namespace opendw::string_util
 
 #endif  // __STRING_UTIL_H__

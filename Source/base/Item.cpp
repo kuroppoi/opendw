@@ -612,6 +612,10 @@ UseType Item::getUseTypeForName(const std::string& name)
         return UseType::CHANGE;
     else if (name == "climb")
         return UseType::CLIMB;
+    else if (name == "dialog")
+        return UseType::DIALOG;
+    else if (name == "create dialog")
+        return UseType::CREATE_DIALOG;
     else if (name == "protected")
         return UseType::PROTECTED;
     else if (name == "public")

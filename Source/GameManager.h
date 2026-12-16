@@ -31,6 +31,8 @@ enum class NotificationType : uint32_t
     FANCY_EMOTE    = 4,
     BIG_ALERT      = 6,
     ACCOMPLISHMENT = 10,
+    REWARD         = 12,
+    MAP_NOTE       = 13,
     WELCOME        = 333
 };
 

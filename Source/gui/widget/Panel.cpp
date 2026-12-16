@@ -28,6 +28,12 @@ bool Panel::initWithStyle(const std::string& style)
     _batch->setCascadeOpacityEnabled(true);
     addChild(_batch, 1);
     setStyle(style);
+
+    if (!_validStyle)
+    {
+        return false;
+    }
+
     setTip(Edge::NONE);
     setChop(Edge::NONE);
     setBorderScale(1.0F);
@@ -65,6 +71,12 @@ void Panel::visit(Renderer* renderer, const Mat4& transform, uint32_t flags)
 
 void Panel::updateLayout()
 {
+    if (!_validStyle)
+    {
+        _layoutDirty = false;
+        return;
+    }
+
     auto& cornerSize     = _borderSprites[static_cast<int>(Border::TOP_RIGHT)]->getContentSize();
     auto& backgroundSize = _backgroundSprite->getContentSize();
     auto borderScale     = _borderScale * cornerSize.width * _baseBorderScale;
@@ -74,6 +86,7 @@ void Panel::updateLayout()
     _backgroundSprite->setScaleX((_contentSize.width - borderScale * 2.0F + abs(chopOffset.x)) / backgroundSize.width);
     _backgroundSprite->setScaleY((_contentSize.height - borderScale * 2.0F + abs(chopOffset.y)) / backgroundSize.height);
     _backgroundSprite->setPosition(borderScale + MIN(0.0F, chopOffset.x), borderScale + MIN(0.0F, chopOffset.y));
+    _backgroundSprite->setAnchorPoint(Point::ANCHOR_BOTTOM_LEFT);
 
     // Update background texture
     if (_backgroundTextureSprite)
@@ -201,10 +214,17 @@ void Panel::updateBorder(Border border, float scale)
 
 Sprite* Panel::createBorderSprite(const std::string& name)
 {
-    auto frame  = std::format("panels/{}-{}", _style, name);
-    auto sprite = Sprite::createWithSpriteFrameName(frame);
-    _batch->addChild(sprite);
-    return sprite;
+    auto frameName = std::format("panels/{}-{}", _style, name);
+
+    if (auto* frame = SpriteFrameCache::getInstance()->getSpriteFrameByName(frameName))
+    {
+        auto* sprite = Sprite::createWithSpriteFrame(frame);
+        _batch->addChild(sprite);
+        return sprite;
+    }
+
+    _validStyle = false;
+    return nullptr;
 }
 
 void Panel::setStyle(const std::string& style)
@@ -215,17 +235,17 @@ void Panel::setStyle(const std::string& style)
     }
 
     _style = style;
+    _validStyle = true;
     _batch->removeAllChildren();
 
     for (auto i = 0; i < 8; i++)
     {
-        auto border       = static_cast<Border>(i);
-        auto name         = border >= Border::TOP_RIGHT ? "corner" : "top";
+        auto border = static_cast<Border>(i);
+        auto name   = border >= Border::TOP_RIGHT ? "corner" : "top";
         _borderSprites[i] = createBorderSprite(name);
     }
 
     _backgroundSprite = createBorderSprite("background");
-    _backgroundSprite->setAnchorPoint(Point::ANCHOR_BOTTOM_LEFT);
 
     if (auto frame = SpriteFrameCache::getInstance()->findFrame(std::format("panels/{}-tip", _style)))
     {
@@ -234,8 +254,15 @@ void Panel::setStyle(const std::string& style)
         _tipBorderSprite = createBorderSprite("top");
     }
 
+    if (!_validStyle)
+    {
+        AXLOGW("[Panel] Invalid style: {}", style);
+        _batch->removeAllChildren();
+        return;
+    }
+
     _baseBorderScale = style.ends_with("brass") ? 0.65F : 1.0F;  // 0x1000E7FB2
-    _layoutDirty     = true;
+    _layoutDirty = true;
 }
 
 void Panel::setBackgroundTexture(const std::string& textureFile, uint8_t opacity)
@@ -277,7 +304,7 @@ void Panel::setTip(Edge edge, float position)
 
 void Panel::anchorToTip()
 {
-    if (_tip.edge != Edge::NONE)
+    if (_tip.edge != Edge::NONE && _tipSprite)
     {
         if (_layoutDirty)
         {
@@ -334,13 +361,18 @@ void Panel::setSize(float width, float height, bool force)
         return;
     }
 
+    if (!_validStyle)
+    {
+        return;
+    }
+
     // Calculate minimum size
     auto& cornerSize = _borderSprites[static_cast<int>(Border::TOP_RIGHT)]->getContentSize();
     auto borderScale = _borderScale * _baseBorderScale;
     auto minWidth    = borderScale * cornerSize.width * 2.0F;
     auto minHeight   = borderScale * cornerSize.height * 2.0F;
 
-    if (_tip.edge != Edge::NONE)
+    if (_tip.edge != Edge::NONE && _tipSprite)
     {
         auto& tipSize = _tipSprite->getContentSize();
 
@@ -404,10 +436,9 @@ bool Panel::onTouchBegan(Touch* touch, Event* event)
 
     if (isScreenPointInRect(location, Camera::getVisitingCamera(), getWorldToNodeTransform(), rect, nullptr))
     {
-        TextField::detachIME();  // Detach first in case onPointerDown activates a new one
-
         if (onPointerDown(touch))
         {
+            TextField::detachIME();
             event->stopPropagation();
             return true;
         }

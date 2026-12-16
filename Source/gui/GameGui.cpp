@@ -12,13 +12,17 @@
 #include "gui/widget/MultiLabel.h"
 #include "gui/widget/Panel.h"
 #include "gui/widget/SpriteButton.h"
+#include "gui/Dialog.h"
 #include "gui/GameGuiWindow.h"
 #include "gui/GameMap.h"
 #include "gui/TeleportPanel.h"
+#include "network/tcp/MessageIdent.h"
 #include "util/AxUtil.h"
 #include "util/ColorUtil.h"
 #include "util/MapUtil.h"
 #include "util/MathUtil.h"
+#include "zone/BaseBlock.h"
+#include "zone/MetaBlock.h"
 #include "zone/WorldZone.h"
 #include "AudioManager.h"
 #include "CommonDefs.h"
@@ -256,6 +260,7 @@ void GameGui::onEnter()
     addEventListener(events::kPlayerBreathChanged, EVENT_CALLBACK_REF(float*, _avatarPicture->setBreath));
     addEventListener(events::kPlayerFreezeChanged, EVENT_CALLBACK_REF(float*, _avatarPicture->setFreeze));
     addEventListener(events::kPlayerAccessoriesChanged, EVENT_CALLBACK(Player*, onPlayerAccessoriesChanged));
+    addEventListener(events::kPlayerMinedBlock, EVENT_CALLBACK(BaseBlock*, onPlayerMinedBlock));
     addEventListener(events::kPlayerSkillChanged, AX_CALLBACK_0(GameGui::onPlayerSkillChanged, this));
     addEventListener(events::kPlayerAppearanceChanged, EVENT_CALLBACK_REF(ValueMap*, onPlayerAppearanceChanged));
     addEventListener(events::kPlayerHealthChanged, EVENT_CALLBACK_EX(float*, onHealthChanged, data[1], data[2]));
@@ -285,6 +290,14 @@ void GameGui::onExit()
 void GameGui::update(float deltaTime)
 {
     Node::update(deltaTime);
+
+    // 0x10005D051: Show next pending notification if no dialog is currently active
+    if (!_pendingNotifications.empty() && !_dialog)
+    {
+        auto it = _pendingNotifications.begin();
+        showDialog(*it);
+        _pendingNotifications.erase(it);
+    }
 
     // 0x10005D0B2: Show next pending alert if it is time
     if (!_pendingAlerts.empty() && utils::gettime() > _lastAlertShownAt + MIN_ALERT_INTERVAL)
@@ -323,12 +336,14 @@ void GameGui::clear()
     }
 
     _itemSprites.clear();
+    _pendingNotifications.clear();
     _pendingAlerts.clear();
     _topSpriteLayer->removeAllChildren();
     _activeItemSprite = nullptr;
     _inventoryTooltipOwner = nullptr;
     ax_util::removeAllChildrenByTag(this, ACHIEVEMENT_ALERT_TAG);
     _nextAchievementDisplayAt = 0.0;
+    hideDialog();
 }
 
 void GameGui::updateInventoryItem(InventoryItem* item)
@@ -580,6 +595,12 @@ bool GameGui::closeActiveWindow()
         return true;
     }
 
+    if (_dialog)
+    {
+        _dialog->cancel();  // Close dialog gracefully
+        return true;
+    }
+
     if (_guiWindow->getActivePanelType() != GameGuiWindow::PanelType::NONE)
     {
         _guiWindow->hide();
@@ -724,8 +745,25 @@ void GameGui::showAlert(const std::string& text)
 
 void GameGui::showAlert(const Value& data)
 {
-    // TODO: finish
-    if (data.getType() == Value::Type::STRING)
+    // TODO: implement noAlert
+
+    if (data.getType() == Value::Type::MAP)
+    {
+        auto& config = data.asValueMap();
+
+        if (config.contains("sections"))
+        {
+            if (_dialog)
+            {
+                _pendingNotifications.push_back(config);
+            }
+            else
+            {
+                showDialog(config);
+            }
+        }
+    }
+    else if (data.getType() == Value::Type::STRING)
     {
         showAlert(data.asString());
     }
@@ -893,6 +931,86 @@ void GameGui::showAchievementAlert(const std::string& title, int32_t points)
     _nextAchievementDisplayAt = utils::gettime() + delay + 6.0F;
 }
 
+Dialog* GameGui::showDialog(const ValueMap& config, Dialog::Callback callback)
+{
+    if (_dialog)
+    {
+        return nullptr;  // Don't show if a dialog is already active
+    }
+
+    if (_dialog = Dialog::createWithConfig(config))
+    {
+        _dialog->retain();
+        _dialog->setOkCallback(callback);
+        addChild(_dialog, 9);
+    }
+
+    return _dialog;
+}
+
+Dialog* GameGui::showDialog(const ValueMap& config, BaseBlock* block)
+{
+    if (auto* dialog = showDialog(config))
+    {
+        auto x = block->getX();
+        auto y = block->getY();
+        dialog->setTargetBlock(block);
+        dialog->setOkCallback([=](Dialog* dialog) {
+            auto values = dialog->getInputValues();
+            GameManager::getInstance()->sendMessage(MessageIdent::BLOCK_USE, x, y, 2, values);  // 2 = front
+        });  // 0x10006863F
+
+        // Load input values from meta block if dialog targets metadata
+        if (map_util::getString(config, "target") == "meta")
+        {
+            if (auto* metaBlock = _zone->getMetaBlockAt(x, y))
+            {
+                dialog->setInputValues(metaBlock->getMetadata());
+                auto* item = metaBlock->getItem();
+
+                if (!item->isUsableType(UseType::SIGN))
+                {
+                    // NOTE: I'm not sure what the original intent here was
+                    // because this pretty much only works for guild obelisks
+                    // since most other blocks target the mod for visual changes.
+                    dialog->setChangeCallback([=](Dialog* dialog) {
+                        auto metadata = dialog->getInputValuesAsMetadata();
+                        metadata["p"] = Player::getMain()->getPlayerId();  // Inject owner ID
+                        _zone->setMetaBlock(x, y, item, metadata);
+                    });
+                }
+            }
+        }
+    }
+
+    return _dialog;
+}
+
+Dialog* GameGui::showSimpleDialog(const ValueMap& section, Dialog::Callback callback)
+{
+    ValueMap config;
+    config["sections"] = array_util::arrayOf(section);
+    return showDialog(config, callback);
+}
+
+Dialog* GameGui::showConfirmDialog(const std::string& title, Dialog::Callback callback)
+{
+    auto section = map_util::mapOf("title", title);
+    auto config  = map_util::mapOf("actions", "yesno");
+    config["sections"] = array_util::arrayOf(section);
+    return showDialog(config, callback);
+}
+
+void GameGui::hideDialog()
+{
+    if (_dialog)
+    {
+        _dialog->removeFromParent();
+        _dialog->release();
+        _dialog = nullptr;
+    }
+}
+
 bool GameGui::isPointInGui(const Point& point) const
 {
     if (_gameMenu || isTeleportActive() || _draggingItemSprite)
@@ -900,12 +1018,12 @@ bool GameGui::isPointInGui(const Point& point) const
         return true;
     }
 
-    Node* nodes[] = {_profileButton, _inventoryButton, _craftingButton, _socialButton, _worldButton,
-                     _shopButton,    _primaryHotbar,   _consoleButton,  _mapButton,    _guiWindow};
+    Node* nodes[] = {_profileButton, _inventoryButton, _craftingButton, _socialButton, _worldButton, _shopButton,
+                     _primaryHotbar, _consoleButton,   _mapButton,      _guiWindow,    _dialog};
 
     for (auto& node : nodes)
     {
-        if (ax_util::isNodeVisible(node))
+        if (node && ax_util::isNodeVisible(node))
         {
             Rect rect;
             rect.size = node->getContentSize();
@@ -1060,6 +1178,14 @@ void GameGui::onPlayerAppearanceChanged(const ValueMap& data)
     _avatarPicture->showHeadOnly();
 }
 
+void GameGui::onPlayerMinedBlock(BaseBlock* block)
+{
+    if (_dialog && _dialog->isTargetBlock(block))
+    {
+        hideDialog();  // Close dialog if it was opened from the block we just mined
+    }
+}
+
 bool GameGui::onTouchBegan(Touch* touch, Event* event)
 {
     auto point     = touch->getLocation();
@@ -1193,6 +1319,11 @@ void GameGui::onWindowResized()
     _guiWindow->updatePosition();
     _gameMap->updatePosition();
     updateInventoryTooltip();
+
+    if (_dialog)
+    {
+        _dialog->updatePosition();
+    }
 }
 
 }  // namespace opendw

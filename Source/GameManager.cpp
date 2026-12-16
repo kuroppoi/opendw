@@ -431,6 +431,7 @@ void GameManager::notify(NotificationType type, const Value& data)
     switch (type)
     {
     case NotificationType::ALERT:
+    case NotificationType::MAP_NOTE:
         event = events::kNotifyAlert;
         break;
     case NotificationType::EMOTE:
@@ -444,6 +445,10 @@ void GameManager::notify(NotificationType type, const Value& data)
         break;
     case NotificationType::ACCOMPLISHMENT:
         event = events::kNotifyAccomplishment;
+        break;
+    case NotificationType::REWARD:
+        AudioManager::getInstance()->playSfx("sfx-flourish-2");
+        event = events::kNotifyAlert;
         break;
     case NotificationType::WELCOME:
         enterGame(data.asString());

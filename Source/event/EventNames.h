@@ -18,6 +18,7 @@ inline static const auto kPlayerEntered            = "playerDidEnter";
 inline static const auto kPlayerExited             = "playerDidExit";
 inline static const auto kPlayerFreezeChanged      = "freezeDidChange";
 inline static const auto kPlayerHealthChanged      = "healthDidChange";
+inline static const auto kPlayerMinedBlock         = "playerDidMineBlock";
 inline static const auto kPlayerSkillChanged       = "playerSkillDidChange";
 inline static const auto kMetaBlockChanged         = "metaBlockDidChange";
 inline static const auto kNotifyAccomplishment     = "accomplishmentAlert";

@@ -23,6 +23,8 @@ class GameMap : public ax::Node, public ax::ActionTweenDelegate, EventListenerCo
 public:
     virtual ~GameMap() override;
 
+    static GameMap* getMain() { return sMain; }
+
     static GameMap* createWithZone(WorldZone* zone);
 
     bool initWithZone(WorldZone* zone);
@@ -55,9 +57,13 @@ public:
     ax::Point getMapPointAtNodePoint(const ax::Point& point, bool normalized = true) const;
     ax::Point getMapPointAtBlockPoint(ax::Point point, bool normalized = true) const;
 
+    ax::Texture2D* getSurfaceMapTexture() const { return _surfaceMap.texture; }
+
     bool isActive() const { return _active; }
 
 private:
+    inline static GameMap* sMain;  // 0x100334A40
+
     struct Texture
     {
         ax::Texture2D* texture;

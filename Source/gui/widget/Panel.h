@@ -100,6 +100,7 @@ protected:
     ax::Sprite* _tipSprite;                // Panel::tipSprite @ 0x100313130
     ax::Sprite* _tipBorderSprite;
     ax::Sprite* _borderSprites[8];
+    bool _validStyle;
     bool _layoutDirty;
     ax::EventListenerTouchOneByOne* _touchListener;
 };

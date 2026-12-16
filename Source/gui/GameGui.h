@@ -4,6 +4,7 @@
 #include "axmol.h"
 
 #include "event/EventListenerContainer.h"
+#include "gui/Dialog.h"
 
 namespace opendw
 {
@@ -121,6 +122,21 @@ public:
     void showAchievementAlert(const ax::Value& data);
     void showAchievementAlert(const std::string& title, int32_t points);
 
+    /* FUNC: GameGui::showDialog:ok:cancel: @ 0x1000683B0 */
+    Dialog* showDialog(const ax::ValueMap& config, Dialog::Callback callback = nullptr);
+
+    /* FUNC: GameGui::showDialog:fromBlock: @ 0x10006844A */
+    Dialog* showDialog(const ax::ValueMap& config, BaseBlock* block);
+
+    /* FUNC: GameGui::showSimpleDialog:andExecute: @ 0x100068892 */
+    Dialog* showSimpleDialog(const ax::ValueMap& section, Dialog::Callback callback = nullptr);
+
+    /* FUNC: GameGui::confirm:andExecute: @ 0x10006898D */
+    Dialog* showConfirmDialog(const std::string& title, Dialog::Callback callback = nullptr);
+
+    /* FUNC: GameGui::hideDialog @ 0x100068A38 */
+    void hideDialog();
+
     /* FUNC: GameGui::pointerInGui: @ 0x10006714C */
     bool isPointInGui(const ax::Point& point) const;
 
@@ -198,6 +214,9 @@ public:
     /* FUNC: GameGui::playerAppearanceDidChange: @ 0x100064497 */
     void onPlayerAppearanceChanged(const ax::ValueMap& data);
 
+    /* FUNC: GameGui::playerDidMineBlock: @ 0x10006930A */
+    void onPlayerMinedBlock(BaseBlock* block);
+
     /* FUNC: GameGui::pointerDown:event: @ 0x10006617B */
     bool onTouchBegan(ax::Touch* touch, ax::Event* event);
 
@@ -256,9 +275,11 @@ private:
     Panel* _inventoryTooltip;                              // GameGui::inventoryTooltip @ 0x1003119C8
     ItemSprite* _inventoryTooltipOwner;                    // GameGui::inventoryTooltipNode @ 0x1003119D0
     TeleportPanel* _teleportPanel;                         // GameGui::teleportPanel @ 0x100311A58
+    Dialog* _dialog;                                       // GameGui::dialog @ 0x100311970
     double _lastAlertShownAt;                              // GameGui::lastAlertShownAt @ 0x100311978
     double _nextAchievementDisplayAt;                      // GameGui::nextAchievementDisplayAt @ 0x1003119A8
     std::string _lastAlertShown;                           // GameGui::lastAlertShown @ 0x100311A10
+    std::vector<ax::ValueMap> _pendingNotifications;       // GameGui::pendingNotifications @ 0x1003117A0
     std::vector<std::string> _pendingAlerts;               // GameGui::pendingAlerts @ 0x1003117A8
     bool _protectorRangeVisible;                           // GameGui::protectorRangefinderActive @ 0x100311A40
     bool _draggingItemSprite;

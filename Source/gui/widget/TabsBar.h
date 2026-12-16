@@ -8,7 +8,6 @@ namespace opendw
 
 class MultiLabel;
 class TabsBar;
-class TabsBarDelegate;
 
 class TabNode : public ax::Node
 {
@@ -25,10 +24,11 @@ public:
     TabNode* setText(std::string_view text);
     TabNode* setImage(std::string_view frameName);
     TabNode* setImage(ax::Sprite* sprite);
+    TabNode* setImageColor(const ax::Color3B& color);
+    TabNode* setBackgroundColor(const ax::Color3B& color);
     TabNode* setTarget(ax::Node* target);
     TabNode* setValue(const ax::Value& value);
 
-    ax::Sprite* getBackground() const { return _background; }
     ssize_t getIndex() const { return _index; }
     const ax::Value& getValue() const { return _value; }
 
@@ -41,8 +41,11 @@ protected:
     TabsBar* _tabsBar;
     ssize_t _index;
     ax::Sprite* _background;
+    ax::Color3B _baseBackgroundColor;
     MultiLabel* _label;
     ax::Sprite* _imageSprite;
+    ax::Color3B _baseImageColor;
+    ax::Vec2 _baseImageScale;
     ax::Node* _target;
     ax::Value _value;
     bool _selected;
@@ -74,13 +77,16 @@ public:
 
     ssize_t getTabCount() const { return _tabs.size(); }
     TabNode* getTab(ssize_t index) const;
+    const std::vector<TabNode*> getTabs() const { return _tabs; }
 
     void selectTab(ssize_t index);
+    void selectTab(const ax::Value& value);
     void selectTab(TabNode* tab);
     TabNode* getSelectedTab() const { return _selectedTab; }
     ssize_t getSelectedTabIndex() const;
     const ax::Value& getSelectedValue() const;
 
+    void setBackgroundTrimmed(bool trimmed);
     void setBackgroundScale(float scale);
     void setBackgroundColor(const ax::Color3B& color);
     void setSelectedBackground(ax::SpriteFrame* frame);
@@ -93,7 +99,12 @@ public:
     void setMaxColumns(int maxColumns);
     void setPadding(float padding);
     void setHorizontalPadding(float padding);
-    void setDelegate(TabsBarDelegate* delegate) { _delegate = delegate; }
+    void setTabSize(const ax::Vec2& size);
+
+    typedef std::function<void(TabsBar*, TabNode*, ssize_t)> Callback;
+    void setCallback(Callback callback) { _callback = callback; }
+
+    ax::Size getAbsoluteTabSize() const;
 
     bool onTouchBegan(ax::Touch* touch, ax::Event* event);
 
@@ -102,6 +113,7 @@ private:
 
     ax::EventListenerTouchOneByOne* _touchListener;
     ax::SpriteFrame* _backgroundFrame;
+    bool _trimBackground;
     float _backgroundScale;
     ax::Color3B _backgroundColor;
     ax::SpriteFrame* _selectedBackgroundFrame;
@@ -113,9 +125,10 @@ private:
     int _maxColumns;
     float _padding;
     float _horizontalPadding;
+    ax::Vec2 _tabSize;
     std::vector<TabNode*> _tabs;
     TabNode* _selectedTab;
-    TabsBarDelegate* _delegate;
+    Callback _callback;
     bool _layoutDirty;
 };
 

@@ -96,12 +96,19 @@ void ItemContainer::updateLayout()
         _categoryTabs->setSelectedBackgroundColor(color_util::rgbToColor(0xD68901));
         _categoryTabs->setImageColor(color_util::rgbToColor(0x2B2121));
         _categoryTabs->setSelectedBackground("inventory/tabs/square/regular");
-        _categoryTabs->setDelegate(this);
+        _categoryTabs->setCallback([this](TabsBar*, TabNode*, ssize_t index) { setCurrentCategory(index); });
         _categoryTabs->setAnchorPoint(Point::ANCHOR_MIDDLE_BOTTOM);
 
         for (auto& category : _categories)
         {
-            _categoryTabs->addTab()->setImage(category);
+            auto* sprite = Sprite::createWithSpriteFrameName(category);
+
+            if (sprite)
+            {
+                sprite->setScale(0.7F);
+            }
+
+            _categoryTabs->addTab()->setImage(sprite);
         }
 
         addChild(_categoryTabs, 5);
@@ -125,7 +132,7 @@ void ItemContainer::updateLayout()
         _pageTabs->setAnchorPoint(Point::ANCHOR_MIDDLE_BOTTOM);
         _pageTabs->setPosition(_containerSize.width * 0.5F, currentY);
         _pageTabs->setBackgroundScale(0.7F);
-        _pageTabs->setDelegate(this);
+        _pageTabs->setCallback([this](TabsBar*, TabNode*, ssize_t index) { setCurrentPage(index); });
         _pageTabs->setVisible(_pageCount > 1);
         addChild(_pageTabs);
         _pageTabs->updateLayout();
@@ -544,18 +551,6 @@ void ItemContainer::setSlotSprite(int64_t slot, const std::string& frame, const 
 {
     _slotSpriteInfo[slot] = {frame, color};
     _slotSpritesDirty     = true;
-}
-
-void ItemContainer::onTabSelected(TabsBar* tabsBar, ssize_t index)
-{
-    if (tabsBar == _pageTabs)
-    {
-        setCurrentPage(index);
-    }
-    else if (tabsBar == _categoryTabs)
-    {
-        setCurrentCategory(index);
-    }
 }
 
 }  // namespace opendw

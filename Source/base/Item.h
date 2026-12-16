@@ -40,6 +40,8 @@ enum class UseType : uint8_t
     NONE,
     CHANGE,
     CLIMB,
+    DIALOG,
+    CREATE_DIALOG,
     PROTECTED,
     PUBLIC,
     SIGN,

@@ -4,6 +4,7 @@
 #include "gui/widget/MultiLabel.h"
 #include "gui/widget/SpriteButton.h"
 #include "gui/widget/TeleportIcon.h"
+#include "gui/Dialog.h"
 #include "gui/GameGui.h"
 #include "input/InputManager.h"
 #include "network/tcp/MessageIdent.h"
@@ -15,6 +16,7 @@
 #include "GameManager.h"
 
 #define MAX_HIGHLIGHT_DISTANCE 75.0F  // Originally 50
+#define SEARCH_GROUP_NAME      "Search"
 
 USING_NS_AX;
 
@@ -256,16 +258,38 @@ void TeleportPanel::onGroupSelected(const Value& group)
 
     auto key = group.asString();
 
-    if (key == "Search")
+    if (key == SEARCH_GROUP_NAME)
     {
-        // TODO: implement search feature
+        // Show text search dialog
+        auto section =
+            map_util::mapOf("title", "Search for world by name:", "text", "(e.g., 'Larkhall' or just 'lark')");
+        section["input"] = map_util::mapOf("type", "text");
+
+        if (auto* dialog = GameGui::getMain()->showSimpleDialog(section))
+        {
+            dialog->setLocalZOrder(_localZOrder + 1);  // Position on top of teleport panel
+            dialog->setOkCallback([=](Dialog* dialog) {
+                auto values = dialog->getInputValues();
+                AX_ASSERT(values.size() == 1);
+
+                if (auto name = values[0].asString(); !name.empty())
+                {
+                    if (auto it = _groupButtons.find(SEARCH_GROUP_NAME); it != _groupButtons.end())
+                    {
+                        (*it).second->showSpinner();
+                    }
+
+                    clearTeleporterInterface(true);
+                    GameManager::getInstance()->sendMessage(MessageIdent::ZONE_SEARCH, name);
+                }
+            });
+        }
+
         return;
     }
 
     // Show group button spinner
-    auto it = _groupButtons.find(key);
-
-    if (it != _groupButtons.end())
+    if (auto it = _groupButtons.find(key); it != _groupButtons.end())
     {
         (*it).second->showSpinner();
     }
@@ -306,6 +330,12 @@ void TeleportPanel::showZones(const std::string& type, const std::vector<ZoneSea
     }
 
     auto it = _groupButtons.find(type);
+
+    if (it == _groupButtons.end())
+    {
+        // Assume it returned a text search
+        it = _groupButtons.find(SEARCH_GROUP_NAME);
+    }
 
     if (it != _groupButtons.end())
     {

@@ -1,7 +1,6 @@
 #include "TabsBar.h"
 
 #include "gui/widget/MultiLabel.h"
-#include "gui/widget/TabsBarDelegate.h"
 #include "gui/widget/TextField.h"
 #include "util/AxUtil.h"
 #include "util/ColorUtil.h"
@@ -38,9 +37,9 @@ bool TabNode::init(TabsBar* tabsBar)
         return false;
     }
 
-    // Create background
-    _background = Sprite::createWithSpriteFrame(tabsBar->_backgroundFrame);
-    _background->setAnchorPoint(Point::ANCHOR_BOTTOM_LEFT);
+    // Create background (actual frame data is set by updateLayout)
+    _background = Sprite::createWithTexture(tabsBar->_backgroundFrame->getTexture(), Rect::ZERO);
+    _baseBackgroundColor = _background->getColor();
     addChild(_background);
 
     // Create label
@@ -69,13 +68,17 @@ void TabNode::visit(Renderer* renderer, const Mat4& transform, uint32_t flags)
 void TabNode::updateLayout()
 {
     AXASSERT(_index >= 0, "Tab index not set");
-    _background->setScale(_tabsBar->_backgroundScale);
-    setContentSize(math_util::getScaledSize(_background));
+    setContentSize(_tabsBar->getAbsoluteTabSize());
+    _background->setPosition(_contentSize * 0.5F);
 
     if (_imageSprite)
     {
+        auto imageArea = _contentSize - Vec2::ONE * 10.0F;
+        auto scale     = imageArea / (_imageSprite->getContentSize() * _baseImageScale);
+        auto scalar    = MIN(1.0F, MIN(scale.x, scale.y));
+        _imageSprite->setScaleX(scalar * _baseImageScale.x);
+        _imageSprite->setScaleY(scalar * _baseImageScale.y);
         _imageSprite->setPosition(_contentSize * 0.5F);
-        math_util::scaleToSize(_imageSprite, _contentSize * 0.7F, true);
     }
 
     _label->setPosition(_contentSize * 0.5F);
@@ -85,12 +88,26 @@ void TabNode::updateLayout()
 
 void TabNode::updateSelection()
 {
-    _background->setSpriteFrame(_selected ? _tabsBar->_selectedBackgroundFrame : _tabsBar->_backgroundFrame);
-    _background->setColor(_selected ? _tabsBar->_selectedBackgroundColor : _tabsBar->_backgroundColor);
+    auto* frame = _selected ? _tabsBar->_selectedBackgroundFrame : _tabsBar->_backgroundFrame;
+
+    if (_tabsBar->_trimBackground)
+    {
+        _background->setTexture(frame->getTexture());
+        _background->setTextureRect(frame->getRect());
+    }
+    else
+    {
+        _background->setSpriteFrame(frame);
+    }
+
+    math_util::scaleToSize(_background, _contentSize);
+    auto backgroundColor = _selected ? _tabsBar->_selectedBackgroundColor : _tabsBar->_backgroundColor;
+    _background->setColor(color_util::multiply(_baseBackgroundColor, backgroundColor));
 
     if (_imageSprite)
     {
-        _imageSprite->setColor(_selected ? _tabsBar->_selectedImageColor : _tabsBar->_imageColor);
+        auto imageColor = _selected ? _tabsBar->_selectedImageColor : _tabsBar->_imageColor;
+        _imageSprite->setColor(color_util::multiply(_baseImageColor, imageColor));
     }
 
     _label->setColor(_selected ? _tabsBar->_selectedLabelColor : _tabsBar->_labelColor);
@@ -129,8 +146,37 @@ TabNode* TabNode::setImage(Sprite* sprite)
         }
 
         _imageSprite = sprite;
-        addChild(sprite, 1);
+
+        if (sprite)
+        {
+            _baseImageColor = sprite->getColor();
+            _baseImageScale = Vec2(sprite->getScaleX(), sprite->getScaleY());
+            addChild(sprite, 1);
+        }
+
         _layoutDirty = true;
+    }
+
+    return this;
+}
+
+TabNode* TabNode::setImageColor(const Color3B& color)
+{
+    if (_baseImageColor != color)
+    {
+        _baseImageColor = color;
+        updateSelection();
+    }
+
+    return this;
+}
+
+TabNode* TabNode::setBackgroundColor(const Color3B& color)
+{
+    if (_baseBackgroundColor != color)
+    {
+        _baseBackgroundColor = color;
+        updateSelection();
     }
 
     return this;
@@ -210,7 +256,7 @@ bool TabsBar::initWithBackground(SpriteFrame* frame)
     _imageColor              = Color3B::WHITE;
     _selectedImageColor      = _imageColor;
     _labelColor              = color_util::rgbToColor(0xFFF032);
-    _selectedLabelColor      = _labelColor;
+    _selectedLabelColor      = Color3B::WHITE;
     _layoutDirty             = true;
     setCascadeOpacityEnabled(true);
     return true;
@@ -245,6 +291,7 @@ void TabsBar::updateLayout()
 {
     auto rows     = _maxColumns > 0 ? (ssize_t)ceil(_tabs.size() / (double)_maxColumns) : 1;
     auto paddingX = MAX(_padding, _horizontalPadding);
+    auto tabSize  = getAbsoluteTabSize();
 
     // Update tab layout
     for (ssize_t i = 0; i < _tabs.size(); i++)
@@ -252,7 +299,6 @@ void TabsBar::updateLayout()
         auto* tab = _tabs[i];
         tab->setIndex(i);
         tab->updateLayout();
-        auto& tabSize = tab->getContentSize();
 
         if (_maxColumns > 0)
         {
@@ -270,7 +316,6 @@ void TabsBar::updateLayout()
 
     // Recalculate content size
     auto cols    = _maxColumns > 0 ? MIN(_tabs.size(), _maxColumns) : _tabs.size();
-    auto tabSize = _backgroundFrame->getOriginalSize() * _backgroundScale;
     auto width   = cols * tabSize.width + (MAX(0, cols - 1) * paddingX);
     auto height  = rows * tabSize.height + (MAX(0, rows - 1) * _padding);
     setContentSize({width, height});
@@ -280,6 +325,7 @@ void TabsBar::updateLayout()
 TabNode* TabsBar::addTab()
 {
     auto* tab = TabNode::create(this);
+    tab->setIndex(_tabs.size());
     _tabs.push_back(tab);
     addChild(tab);
 
@@ -354,6 +400,18 @@ void TabsBar::selectTab(ssize_t index)
     selectTab(getTab(index));
 }
 
+void TabsBar::selectTab(const Value& value)
+{
+    for (auto* tab : _tabs)
+    {
+        if (tab->getValue() == value)
+        {
+            selectTab(tab);
+            break;
+        }
+    }
+}
+
 void TabsBar::selectTab(TabNode* tab)
 {
     // Clear old tab selection
@@ -368,9 +426,9 @@ void TabsBar::selectTab(TabNode* tab)
         tab->setSelected(true);
         _selectedTab = tab;
 
-        if (_delegate)
+        if (_callback)
         {
-            _delegate->onTabSelected(this, tab->getIndex());
+            _callback(this, tab, tab->getIndex());
         }
     }
     else
@@ -387,6 +445,11 @@ ssize_t TabsBar::getSelectedTabIndex() const
 const Value& TabsBar::getSelectedValue() const
 {
     return _selectedTab ? _selectedTab->getValue() : Value::Null;
+}
+
+void TabsBar::setBackgroundTrimmed(bool trimmed)
+{
+    UPDATE_PROPERTY(_trimBackground, trimmed);
 }
 
 void TabsBar::setBackgroundScale(float scale)
@@ -448,6 +511,23 @@ void TabsBar::setPadding(float padding)
 void TabsBar::setHorizontalPadding(float padding)
 {
     UPDATE_PROPERTY(_horizontalPadding, padding);
+}
+
+void TabsBar::setTabSize(const Vec2& size)
+{
+    UPDATE_PROPERTY(_tabSize, size);
+}
+
+Size TabsBar::getAbsoluteTabSize() const
+{
+    Size size = _tabSize;
+
+    if (size.isZero())
+    {
+        size = _trimBackground ? _backgroundFrame->getRect().size : _backgroundFrame->getOriginalSize();
+    }
+
+    return size * _backgroundScale;
 }
 
 bool TabsBar::onTouchBegan(Touch* touch, Event* event)

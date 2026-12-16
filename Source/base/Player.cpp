@@ -1172,6 +1172,22 @@ bool Player::tryToPlaceInventoryItem(InventoryItem* invItem, const Point& point)
 
         block->setLayer(layer, code, mod);
         invItem->setQuantity(invItem->getQuantity() - 1);
+
+        // 0x100025FD6: Show dialog if sign
+        if (item->isUsableType(UseType::SIGN))
+        {
+            block->useLayer(BlockLayer::FRONT, false);
+        }
+
+        // 0x10002600D: Show creation dialog
+        if (item->isUsableType(UseType::CREATE_DIALOG))
+        {
+            if (auto& config = map_util::getMap(item->getUse(), "create dialog"); config != ValueMapNull)
+            {
+                GameGui::getMain()->showDialog(config, block);
+            }
+        }
+
         _game->sendMessage(MessageIdent::BLOCK_PLACE, x, y, static_cast<uint8_t>(layer) - 1, code, mod);
         AudioManager::getInstance()->playButtonSfx();
         _lastPlacedBlock = block;  // Weak ref

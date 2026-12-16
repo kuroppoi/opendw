@@ -6,6 +6,8 @@
 namespace opendw::color_util
 {
 
+ax::Color3B multiply(const ax::Color3B& left, const ax::Color3B& right);
+
 ax::Color3B lerpColor(const ax::Color3B& from, const ax::Color3B& to, float alpha, bool forceStep = false);
 ax::Color3B saturate(const ax::Color3B& color, float alpha);
 

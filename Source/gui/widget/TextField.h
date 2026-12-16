@@ -88,6 +88,7 @@ public:
 
     typedef std::function<void(TextField*)> Callback;
     void setReturnCallback(Callback callback) { _returnCallback = callback; }
+    void setCancelCallback(Callback callback) { _cancelCallback = callback; }
 
     void setWidth(float width);
     void setPadding(float padding);
@@ -135,6 +136,7 @@ private:
     Word _selectedWord;  // Starting word for word selection mode
     TextField* _nextField;
     Callback _returnCallback;
+    Callback _cancelCallback;
     bool _wordSelectionMode;
     int _fastClickCount;
     ax::Point _previousTouchLocation;

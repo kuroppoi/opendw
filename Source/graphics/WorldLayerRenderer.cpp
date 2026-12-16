@@ -128,7 +128,7 @@ void WorldLayerRenderer::placeSpecialItem(BaseBlock* block, Item* item)
             for (auto i = 0; i < frames.size(); i++)
             {
                 auto frame  = config->getCurrentBiomeFrame(std::format("signs/crests/frame-{}", frames[i]));
-                auto sprite = placeSprite(block, nullptr, frame, false, true, ModType::NONE, 0, 10);
+                auto sprite = placeSprite(block, nullptr, frame, false, true, ModType::NONE, 0, 7 + i);
                 auto color  = map_util::getString(metadata, std::format("c{}", i + 1));
                 sprite->setColor(color_util::hexToColor(color));
                 sprite->setPositionY(sprite->getPositionY() + offsetY);

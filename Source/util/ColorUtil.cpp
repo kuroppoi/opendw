@@ -7,6 +7,15 @@ USING_NS_AX;
 namespace opendw::color_util
 {
 
+Color3B multiply(const Color3B& left, const Color3B& right)
+{
+    auto scalar = 1.0F / 255.0F;
+    auto r      = clampf(static_cast<float>(left.r) * static_cast<float>(right.r) * scalar, 0.0F, 255.0F);
+    auto g      = clampf(static_cast<float>(left.g) * static_cast<float>(right.g) * scalar, 0.0F, 255.0F);
+    auto b      = clampf(static_cast<float>(left.b) * static_cast<float>(right.b) * scalar, 0.0F, 255.0F);
+    return Color3B(r, g, b);
+}
+
 Color3B lerpColor(const Color3B& from, const Color3B& to, float alpha, bool forceStep)
 {
     auto r = math_util::lerpi(from.r, to.r, alpha, forceStep);
