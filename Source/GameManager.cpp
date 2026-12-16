@@ -447,7 +447,7 @@ void GameManager::notify(NotificationType type, const Value& data)
         event = events::kNotifyAccomplishment;
         break;
     case NotificationType::REWARD:
-        AudioManager::getInstance()->playSfx("sfx-flourish-2");
+        AudioManager::getInstance()->playSfx("sfx-flourish-2", 1.0F, 1.0F, 0.6F);
         event = events::kNotifyAlert;
         break;
     case NotificationType::WELCOME:
