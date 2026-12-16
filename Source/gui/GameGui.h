@@ -137,6 +137,9 @@ public:
     /* FUNC: GameGui::hideDialog @ 0x100068A38 */
     void hideDialog();
 
+    /* FUNC: GameGui::dialog @ 0x10006A6BF */
+    Dialog* getDialog() const { return _dialog; }
+
     /* FUNC: GameGui::pointerInGui: @ 0x10006714C */
     bool isPointInGui(const ax::Point& point) const;
 
@@ -213,9 +216,6 @@ public:
 
     /* FUNC: GameGui::playerAppearanceDidChange: @ 0x100064497 */
     void onPlayerAppearanceChanged(const ax::ValueMap& data);
-
-    /* FUNC: GameGui::playerDidMineBlock: @ 0x10006930A */
-    void onPlayerMinedBlock(BaseBlock* block);
 
     /* FUNC: GameGui::pointerDown:event: @ 0x10006617B */
     bool onTouchBegan(ax::Touch* touch, ax::Event* event);

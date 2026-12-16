@@ -532,6 +532,21 @@ void BaseBlock::updateFront()
             auto& sound = item->getRandomSound();
             AudioManager::getInstance()->playSfx(sound, getWorldPosition(), 1.0F, 0.5F);
         }
+
+        // 0x10002F188: Close any active windows that belong to this block if it was destroyed
+        // NOTE: It originally does this outside of the if(!_placing) block, but that seemed a bit redundant. 
+        if (_front == 0)
+        {
+            if (auto* dialog = GameGui::getMain()->getDialog())
+            {
+                if (dialog->isTargetBlock(this))
+                {
+                    GameGui::getMain()->hideDialog();
+                }
+            }
+
+            // TODO: teleporter stuff
+        }
     }
 }
 

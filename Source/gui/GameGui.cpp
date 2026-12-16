@@ -260,7 +260,6 @@ void GameGui::onEnter()
     addEventListener(events::kPlayerBreathChanged, EVENT_CALLBACK_REF(float*, _avatarPicture->setBreath));
     addEventListener(events::kPlayerFreezeChanged, EVENT_CALLBACK_REF(float*, _avatarPicture->setFreeze));
     addEventListener(events::kPlayerAccessoriesChanged, EVENT_CALLBACK(Player*, onPlayerAccessoriesChanged));
-    addEventListener(events::kPlayerMinedBlock, EVENT_CALLBACK(BaseBlock*, onPlayerMinedBlock));
     addEventListener(events::kPlayerSkillChanged, AX_CALLBACK_0(GameGui::onPlayerSkillChanged, this));
     addEventListener(events::kPlayerAppearanceChanged, EVENT_CALLBACK_REF(ValueMap*, onPlayerAppearanceChanged));
     addEventListener(events::kPlayerHealthChanged, EVENT_CALLBACK_EX(float*, onHealthChanged, data[1], data[2]));
@@ -1176,14 +1175,6 @@ void GameGui::onPlayerAppearanceChanged(const ValueMap& data)
 {
     _avatarPicture->updateAppearance(data);
     _avatarPicture->showHeadOnly();
-}
-
-void GameGui::onPlayerMinedBlock(BaseBlock* block)
-{
-    if (_dialog && _dialog->isTargetBlock(block))
-    {
-        hideDialog();  // Close dialog if it was opened from the block we just mined
-    }
 }
 
 bool GameGui::onTouchBegan(Touch* touch, Event* event)
