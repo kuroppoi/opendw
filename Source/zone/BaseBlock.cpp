@@ -37,7 +37,7 @@ BaseBlock::~BaseBlock()
     // If this triggers then there is a bug in our zone cleanup loop that needs to be addressed
     AXASSERT(_sprites.empty(), "Sprites were not recycled properly!");
     AXASSERT(_accessories.empty(), "Accessories were not recycled properly!");
-    AX_SAFE_RELEASE(_miningAction);
+    AX_SAFE_RELEASE(_miningAction.action);
     sBlocksAllocated--;
 }
 
@@ -48,13 +48,10 @@ BaseBlock* BaseBlock::createWithZone(WorldZone* zone, int16_t x, int16_t y)
 
 bool BaseBlock::initWithZone(WorldZone* zone, int16_t x, int16_t y)
 {
-    _zone         = zone;
-    _x            = x;
-    _y            = y;
-    _placing      = true;
-    _rendering    = false;
-    _physical     = nullptr;
-    _miningAction = nullptr;
+    _zone    = zone;
+    _x       = x;
+    _y       = y;
+    _placing = true;
     sBlocksAllocated++;
     return true;
 }
@@ -778,7 +775,7 @@ void BaseBlock::sendUseMessageForLayer(BlockLayer layer, const Value& data)
 
 void BaseBlock::startMining(BlockLayer layer, Item* tool)
 {
-    if (_miningAction)
+    if (_miningAction.action)
     {
         return;
     }
@@ -809,25 +806,29 @@ void BaseBlock::startMining(BlockLayer layer, Item* tool)
 
     if (auto sprite = getMainSpriteForLayer(layer))
     {
+        Action* action = nullptr;
+
         if (item->isOpaque() || item->isWhole())
         {
-            _miningAction = WorldRenderer::getMain()->generateMiningCracks(this, layer, duration);
-            _miningAction->setTag(CRACKS_ACTION_TAG);
+            action = WorldRenderer::getMain()->generateMiningCracks(this, layer, duration);
+            action->setTag(CRACKS_ACTION_TAG);
             // No need to run here
         }
         else
         {
             auto scaleBy  = ScaleBy::create(0.12F, 0.9F);
-            auto scaleTo  = ScaleTo::create(0.03F, 1.0F);
+            auto scaleTo  = ScaleTo::create(0.03F, sprite->getScale());
             auto sequence = Sequence::createWithTwoActions(scaleBy, scaleTo);
             auto repeat   = Repeat::create(sequence, abs(duration / 0.15F));
             auto callFunc = CallFunc::create([=]() { completeMining(layer); });
-            _miningAction = Sequence::createWithTwoActions(repeat, callFunc);
-            _miningAction->setTag(SCALE_ACTION_TAG);
-            sprite->runAction(_miningAction);
+            action        = Sequence::createWithTwoActions(repeat, callFunc);
+            action->setTag(SCALE_ACTION_TAG);
+            sprite->runAction(action);
         }
 
-        AX_SAFE_RETAIN(_miningAction);
+        AX_SAFE_RETAIN(action);
+        _miningAction.action = action;
+        _miningAction.startingScale = sprite->getScale();
     }
 }
 
@@ -876,26 +877,29 @@ void BaseBlock::completeMining(BlockLayer layer)
 
 void BaseBlock::cleanupMiningAction()
 {
-    if (!_miningAction)
+    auto* action = _miningAction.action;
+
+    if (!action)
     {
         return;
     }
 
-    auto target = _miningAction->getTarget();
+    auto target = action->getTarget();
     AX_ASSERT(target);
 
-    switch (_miningAction->getTag())
+    switch (action->getTag())
     {
     case CRACKS_ACTION_TAG:
         target->removeFromParent();
         break;
     case SCALE_ACTION_TAG:
-        target->stopAction(_miningAction);
-        target->setScale(1.0F);
+        target->stopAction(action);
+        target->setScale(_miningAction.startingScale);
         break;
     }
 
-    AX_SAFE_RELEASE_NULL(_miningAction);
+    action->release();
+    _miningAction.action = nullptr;
 }
 
 void BaseBlock::pushSprite(MaskedSprite* sprite)

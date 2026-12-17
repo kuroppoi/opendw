@@ -27,6 +27,12 @@ enum class BlockLayer : uint8_t
 class BaseBlock : public ax::Object
 {
 public:
+    struct MiningAction
+    {
+        ax::Action* action;
+        float startingScale;
+    };
+
     /* FUNC: BaseBlock::dealloc @ 0x100033050 */
     ~BaseBlock() override;
 
@@ -332,7 +338,7 @@ private:
     uint8_t _frontModContinuity;         // BaseBlock::frontModContinuity @ 0x100310B28
     uint16_t _liquidity;                 // BaseBlock::liquidity @ 0x100310B30
     Physical* _physical;                 // BaseBlock::physical @ 0x100310B38
-    ax::Action* _miningAction;           // BaseBlock::miningAction @ 0x100310B50
+    MiningAction _miningAction{};        // BaseBlock::miningAction @ 0x100310B50
     float _currentLightR;                // BaseBlock::currentLightR @ 0x100310B88
     float _currentLightG;                // BaseBlock::currentLightG @ 0x100310B90
     float _currentLightB;                // BaseBlock::currentLightB @ 0x100310B98
