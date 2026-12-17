@@ -1284,13 +1284,13 @@ void GameGui::onTouchEnded(Touch* touch, Event* event)
 
 void GameGui::onWindowResized()
 {
-    auto viewOffset  = _director->getVisibleOrigin();
-    auto visibleSize = _director->getVisibleSize();
-    auto left        = floorf(viewOffset.x);
-    auto bottom      = floorf(viewOffset.y);
-    auto right       = ceilf(visibleSize.width + viewOffset.x);
-    auto top         = ceilf(visibleSize.height + viewOffset.y);
-    auto smallScreen = visibleSize.width <= 1024.0F;
+    auto viewport      = _director->getSafeAreaRect();
+    auto viewportScale = viewport.size / _director->getWinSize();
+    auto contentScalar = clampf(MIN(viewportScale.x, viewportScale.y), 0.8F, 1.0F);
+    auto left          = viewport.getMinX();
+    auto bottom        = viewport.getMinY();
+    auto right         = viewport.getMaxX();
+    auto top           = viewport.getMaxY();
 
     // Update elements
     _profileButton->setPosition(left, top);
@@ -1309,6 +1309,7 @@ void GameGui::onWindowResized()
     _primaryHotbar->setPosition(right - _panelMargin, top - _panelMargin);
     _guiWindow->updatePosition();
     _gameMap->updatePosition();
+    _teleportPanel->setScale(contentScalar);
     updateInventoryTooltip();
 
     if (_dialog)
