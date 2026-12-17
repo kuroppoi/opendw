@@ -337,14 +337,18 @@ void TeleportPanel::showZones(const std::string& type, const std::vector<ZoneSea
         it = _groupButtons.find(SEARCH_GROUP_NAME);
     }
 
+    // 0x1000FF12F: Hide all button spinners
+    for (auto& entry : _groupButtons)
+    {
+        entry.second->hideSpinner();
+    }
+
     if (it != _groupButtons.end())
     {
-        auto button = (*it).second;
-        button->hideSpinner();
-
         // 0x1000FF243: Move group indicator
         if (type != _currentGroup)
         {
+            auto button = (*it).second;
             auto position = _groupNode->getPosition() + button->getPosition();
             auto size     = math_util::getScaledSize(button);
             _groupIndicator->setPosition(position.x - size.width - 30.0F, position.y - size.height * 0.5F);
