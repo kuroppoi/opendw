@@ -391,6 +391,11 @@ void GameMap::updateMetaBlock(int32_t index, MetaBlock* metaBlock)
         child->removeFromParent();
     }
 
+    if (!metaBlock)
+    {
+        return;
+    }
+
     // NOTE: Teleporter icons have a different scale in teleport mode (TBA)
     Sprite* sprite = nullptr;
     auto& metadata = metaBlock->getMetadata();
@@ -555,10 +560,7 @@ void GameMap::onMetaBlockChanged(int32_t index)
 {
     if (_active)
     {
-        if (auto metaBlock = _zone->getMetaBlock(index))
-        {
-            updateMetaBlock(index, metaBlock);
-        }
+        updateMetaBlock(index, _zone->getMetaBlock(index));
     }
     else
     {
