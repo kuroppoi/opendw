@@ -624,6 +624,8 @@ UseType Item::getUseTypeForName(const std::string& name)
         return UseType::SIGN;
     else if (name == "container")
         return UseType::CONTAINER;
+    else if (name == "teleport")
+        return UseType::TELEPORT;
     else if (name == "zone teleport")
         return UseType::ZONE_TELEPORT;
     else if (name == "geck")
@@ -636,26 +638,42 @@ UseType Item::getUseTypeForName(const std::string& name)
         return UseType::PROPEL;
     else if (name == "hover")
         return UseType::HOVER;
+    else if (name == "skill reset")
+        return UseType::SKILL_RESET;
     else if (name == "skill bonus")
         return UseType::SKILL_BONUS;
     else if (name == "steam bonus")
         return UseType::STEAM_BONUS;
+    else if (name == "note")
+        return UseType::NOTE;
+    else if (name == "hidden")
+        return UseType::HIDDEN;
     else if (name == "expiator")
         return UseType::EXPIATOR;
     else if (name == "minigame")
         return UseType::MINIGAME;
     else if (name == "warmth")
         return UseType::WARMTH;
+    else if (name == "spawn")
+        return UseType::SPAWN;
     else if (name == "move")
         return UseType::MOVE;
     else if (name == "switch")
         return UseType::SWITCH;
+    else if (name == "inventory")
+        return UseType::INVENTORY;
+    else if (name == "pvp")
+        return UseType::PVP;
     else if (name == "suppress")
         return UseType::SUPPRESS;
     else if (name == "building extension")
         return UseType::BUILDING_EXTENSION;
+    else if (name == "hazmat")
+        return UseType::HAZMAT;
     else if (name == "field_display")
         return UseType::FIELD_DISPLAY;
+    else if (name == "capacity")
+        return UseType::CAPACITY;
     else if (name == "afterburner")
         return UseType::AFTERBURNER;
 

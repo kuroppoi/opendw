@@ -533,7 +533,7 @@ void BaseBlock::updateFront()
             AudioManager::getInstance()->playSfx(sound, getWorldPosition(), 1.0F, 0.5F);
         }
 
-        // 0x10002F188: Close any active windows that belong to this block if it was destroyed
+        // 0x10002F188: Close any active windows that belong to this block if it was destroyed.
         // NOTE: It originally does this outside of the if(!_placing) block, but that seemed a bit redundant. 
         if (_front == 0)
         {
@@ -725,8 +725,8 @@ void BaseBlock::useLayer(BlockLayer layer, bool sendMessage)
     }
 
     // 0x1000311AF: Handle simple use types
-    auto simpleTypes = {UseType::CONTAINER, UseType::GECK,   UseType::COMPOSTER, UseType::EXPIATOR,
-                        UseType::WARMTH,    UseType::SWITCH, UseType::UNKNOWN};
+    auto simpleTypes = {UseType::CONTAINER, UseType::GECK,  UseType::COMPOSTER, UseType::EXPIATOR, UseType::NOTE,
+                        UseType::WARMTH,    UseType::SPAWN, UseType::SWITCH,    UseType::UNKNOWN};
 
     for (auto type : simpleTypes)
     {
