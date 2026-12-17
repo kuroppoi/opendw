@@ -783,11 +783,6 @@ static Value getInputValue(Dialog::Input input)
 
 ValueVector Dialog::getInputValues() const
 {
-    if (_inputs.empty())
-    {
-        return ValueVectorNull;
-    }
-
     ValueVector result;
 
     for (const auto& input : _inputs)
