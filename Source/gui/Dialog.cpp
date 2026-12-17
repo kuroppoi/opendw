@@ -464,7 +464,7 @@ bool Dialog::initWithConfig(const ValueMap& config)
                     }
                     }
 
-                    // Increate min tab size if sprite is larger than it
+                    // Increase min tab size if sprite is larger than it
                     if (sprite)
                     {
                         auto size = math_util::getScaledSize(sprite);
