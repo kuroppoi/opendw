@@ -26,14 +26,18 @@ class WorldZone;
 enum class MessageIdent : uint8_t;
 enum class NotificationType : uint32_t
 {
-    ALERT          = 1,
-    EMOTE          = 3,
-    FANCY_EMOTE    = 4,
-    BIG_ALERT      = 6,
-    ACCOMPLISHMENT = 10,
-    REWARD         = 12,
-    MAP_NOTE       = 13,
-    WELCOME        = 333
+    ALERT               = 1,
+    WARNING             = 2,
+    EMOTE               = 3,
+    FANCY_EMOTE         = 4,
+    TRANSPARENT_DIALOG  = 5,
+    BIG_ALERT           = 6,
+    ACCOMPLISHMENT      = 10,
+    PEER_ACCOMPLISHMENT = 11,
+    REWARD              = 12,
+    MAP_NOTE            = 13,
+    WELCOME             = 333,
+    MAINTENANCE         = 503
 };
 
 /*

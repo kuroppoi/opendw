@@ -5,6 +5,7 @@
 #include "entity/SpineManager.h"
 #include "event/EventNames.h"
 #include "graphics/WorldRenderer.h"
+#include "gui/GameGui.h"
 #include "gui/MainMenu.h"
 #include "input/DefaultInputManager.h"
 #include "network/http/HttpFetcher.h"
@@ -440,6 +441,14 @@ void GameManager::notify(NotificationType type, const Value& data)
     case NotificationType::FANCY_EMOTE:
         _player->emote(data.asString(), color_util::rgbToColor(0xFFE61E), true);
         break;
+    case NotificationType::TRANSPARENT_DIALOG:
+    {
+        auto section = map_util::mapOf("text", data.asString(), "text-color", "FFFFFF");
+        auto config = map_util::mapOf("style", "transparent");
+        config["sections"] = array_util::arrayOf(section);
+        GameGui::getMain()->showDialog(config);
+        break;
+    }
     case NotificationType::BIG_ALERT:
         event = events::kNotifyBigAlert;
         break;
