@@ -850,7 +850,7 @@ void GameGui::showBigAlert(const Value& data, bool bottom)
 void GameGui::showAccomplishmentAlert(const Value& data)
 {
     showBigAlert(data, true);
-    AudioManager::getInstance()->playSfx("sfx-flourish-1", 1.0F, 1.0F, 0.6F);
+    AudioManager::getInstance()->playSfx("sfx-flourish-1", 1.0F, 0.0F, 0.6F);
 }
 
 void GameGui::showAchievementAlert(const Value& data)
@@ -916,7 +916,7 @@ void GameGui::showAchievementAlert(const std::string& title, int32_t points)
     auto delay = MAX(0.0F, _nextAchievementDisplayAt - utils::gettime());
     panel->runAction(Sequence::create({
         DelayTime::create(delay),
-        CallFunc::create([] { AudioManager::getInstance()->playSfx("sfx-flourish-1", 1.0F, 1.0F, 0.6F); }),
+        CallFunc::create([] { AudioManager::getInstance()->playSfx("sfx-flourish-1", 1.0F, 0.0F, 0.6F); }),
         FadeIn::create(1.0F),
         DelayTime::create(4.0F),
         FadeOut::create(1.0F),
