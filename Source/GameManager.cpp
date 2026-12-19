@@ -38,6 +38,7 @@ GameManager::~GameManager()
     AX_SAFE_RELEASE(_inputManager);
     SpineManager::destroyInstance();
     AudioManager::destroyInstance();
+    removeEventListeners();
 }
 
 static GameManager* sInstance;
@@ -193,6 +194,7 @@ bool GameManager::init()
     AXLOGI("[GameManager] Current user: {}", getCurrentUser().username);
     scheduleUpdate();
     schedule(AX_CALLBACK_0(GameManager::runCommands, this), "runCommands");
+    addEventListener(events::kPlayerNameChanged, EVENT_CALLBACK_REF(Value*, onPlayerNameChanged));
     return true;
 }
 
@@ -514,7 +516,16 @@ void GameManager::leaveGame()
 void GameManager::reset()
 {
     AXLOGI("[GameManager] reset");
-    runHighPriorityCommands();  // Ensure kick command is processed before resetting
+
+    // Force flush the command queue (unless the game is closing) to enure any state changes are properly processed
+    if (_director->getRenderView())
+    {
+        while (!_commandQueue.empty())
+        {
+            runCommands();
+        }
+    }
+
     _player->reset();
 
     if (_zone)
@@ -524,7 +535,6 @@ void GameManager::reset()
 
     _inputManager->exitGame();
     _tcpClient->stop();
-    _commandQueue.clear();
     AudioManager::getInstance()->clearLoopLayers();
 }
 
@@ -542,17 +552,6 @@ void GameManager::runCommands()
         else
         {
             it++;
-        }
-    }
-}
-
-void GameManager::runHighPriorityCommands()
-{
-    for (auto command : _commandQueue)
-    {
-        if (command->isHighPriorty())
-        {
-            command->run();
         }
     }
 }
@@ -660,6 +659,11 @@ GameManager::User GameManager::getCurrentUser() const
     std::string username(_default->getStringForKey("currentUser.username"));
     std::string token(_default->getStringForKey("currentUser.token"));
     return User(username, token);
+}
+
+void GameManager::onPlayerNameChanged(const Value& value)
+{
+    setCurrentUser(value.asString(), getCurrentUser().token);
 }
 
 }  // namespace opendw

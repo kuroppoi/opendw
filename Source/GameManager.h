@@ -6,6 +6,7 @@
 #include "axmol.h"
 #include "json.h"
 
+#include "event/EventListenerContainer.h"
 #include "network/tcp/TcpClient.h"
 
 #define APP_NAME        "opendw"
@@ -43,7 +44,7 @@ enum class NotificationType : uint32_t
 /*
  * CLASS: GameManager : CCNode @ 0x100316CE8
  */
-class GameManager : public ax::Node
+class GameManager : public ax::Node, EventListenerContainer
 {
 public:
     struct User
@@ -119,7 +120,6 @@ public:
 
     /* FUNC: GameManager::runCommands @ 0x100039D08 */
     void runCommands();
-    void runHighPriorityCommands();
 
     /* FUNC: GameManager::queueCommand: @ 0x100039BD8 */
     void enqueueCommand(GameCommand* command);
@@ -165,6 +165,9 @@ public:
     float getElapsedTime() const { return _elapsedTime; }
 
     bool isUpdateAvailable() const { return _updateAvailable; }
+
+    /* FUNC: GameManager::playerNameDidChange @ 0x100036BE0 */
+    void onPlayerNameChanged(const ax::Value& value);
 
 private:
     ax::Vector<GameCommand*> _commandQueue;       // GameManager::commandQueue @ 0x100310C60
