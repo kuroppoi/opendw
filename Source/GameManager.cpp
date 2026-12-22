@@ -507,8 +507,8 @@ void GameManager::enterGame(const std::string& message)
 
 void GameManager::leaveGame()
 {
-    // TODO: finish
-    reset();
+    _tcpClient->stop();  // This should fire the close handler immediately
+    AX_ASSERT(!_tcpClient->isOpen());
     _menu->showPlayMenu();
     _menu->setVisible(true);
 }
