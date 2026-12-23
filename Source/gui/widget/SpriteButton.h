@@ -9,6 +9,9 @@ namespace opendw
 /*
  * CLASS: BatchSpriteButton : CCSprite @ 0x1003174B8
  *
+ * Includes BatchSpriteButtonDraggable functionality!
+ * (it seemed a little bit silly to make a whole separate class for it...)
+ * 
  * FIXME: One advantage of BatchSpriteButton was that they could be batched.
  * Unfortunately, because ax::Label does not inherit from ax::Sprite, this is no longer possible.
  */
@@ -52,6 +55,9 @@ public:
     /* FUNC: BatchSpriteButton::setBlock: @ 0x1000798F2 */
     void setCallback(const Callback& callback) { _callback = callback; }
 
+    typedef std::function<void(ax::Point)> DragCallback;
+    void setDragCallback(DragCallback callback) { _dragCallback = callback; }
+
     /* FUNC: BatchSpriteButton::setTitle: @ 0x100079E97 */
     void setTitle(const std::string& title) { _titleLabel->setString(title); }
 
@@ -61,12 +67,15 @@ public:
 
     /* FUNC: BatchSpriteButton::ccMouseDown: @ 0x100078E57 */
     bool onTouchBegan(ax::Touch* touch, ax::Event* event);
+    void onTouchMoved(ax::Touch* touch, ax::Event* event);
 
 protected:
     ax::EventListenerTouchOneByOne* _touchListener;
     ax::Sprite* _foregroundSprite;  // BatchSpriteButton::foregroundSprite @ 0x100311CC0
     ax::Label* _titleLabel;         // BatchSpriteButton::titleLabel @ 0x100311CD8
     Callback _callback;             // BatchSpriteButton::block_ @ 0x100311CA0
+    DragCallback _dragCallback;
+    ax::Point _dragOffset;
     ax::Sprite* _spinner;
 };
 

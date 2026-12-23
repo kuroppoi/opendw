@@ -81,6 +81,7 @@ void SpriteButton::onEnter()
     _touchListener = EventListenerTouchOneByOne::create();
     _touchListener->setSwallowTouches(true);
     _touchListener->onTouchBegan = AX_CALLBACK_2(SpriteButton::onTouchBegan, this);
+    _touchListener->onTouchMoved = AX_CALLBACK_2(SpriteButton::onTouchMoved, this);
     _eventDispatcher->addEventListenerWithSceneGraphPriority(_touchListener, this);
 }
 
@@ -155,11 +156,21 @@ bool SpriteButton::onTouchBegan(Touch* touch, Event* event)
             _callback();
         }
 
+        _dragOffset = convertToNodeSpace(location);
         event->stopPropagation();
         return true;
     }
 
     return false;
+}
+
+void SpriteButton::onTouchMoved(Touch* touch, Event* event)
+{
+    if (_dragCallback)
+    {
+        auto point = convertToWorldSpace(convertToNodeSpace(touch->getLocation()) - _dragOffset);
+        _dragCallback(point);
+    }
 }
 
 }  // namespace opendw

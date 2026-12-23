@@ -5,6 +5,7 @@
 #include "network/tcp/command/GameCommandBlockChange.h"
 #include "network/tcp/command/GameCommandBlockMeta.h"
 #include "network/tcp/command/GameCommandBlocks.h"
+#include "network/tcp/command/GameCommandChat.h"
 #include "network/tcp/command/GameCommandConfigure.h"
 #include "network/tcp/command/GameCommandDialog.h"
 #include "network/tcp/command/GameCommandEffect.h"
@@ -51,6 +52,8 @@ GameCommand* GameCommand::createFromIdent(Ident ident)
         return new GameCommandEntityChange();
     case Ident::BLOCK_CHANGE:
         return new GameCommandBlockChange();
+    case Ident::CHAT:
+        return new GameCommandChat();
     case Ident::LIGHT:
         return new GameCommandLight();
     case Ident::ZONE_STATUS:

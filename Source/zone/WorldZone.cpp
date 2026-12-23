@@ -733,7 +733,12 @@ Entity* WorldZone::registerEntity(int32_t id, int32_t code, const std::string& n
         auto peer = static_cast<EntityAnimatedAvatar*>(entity);
         _peers.insert(id, peer);
         _eventDispatcher->dispatchCustomEvent(events::kPlayerEntered, &peer);
-        // TODO: player alert
+
+        if (_state == State::ACTIVE)
+        {
+            Value alert(std::format("{} entered", peer->getEntityName()));
+            _eventDispatcher->dispatchCustomEvent(events::kPlayerAlert, &alert);
+        }
     }
 
     if (!entity->isClientDirected())
@@ -772,7 +777,8 @@ void WorldZone::removeEntity(int32_t id, bool violent)
         auto peer = static_cast<EntityAnimatedAvatar*>(entity);
         _peers.erase(id);
         _eventDispatcher->dispatchCustomEvent(events::kPlayerExited, &peer);
-        // TODO: player alert
+        Value alert(std::format("{} left", peer->getEntityName()));
+        _eventDispatcher->dispatchCustomEvent(events::kPlayerAlert, &alert);
     }
 
     _space->remove(entity->getPhysical());

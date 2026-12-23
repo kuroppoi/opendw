@@ -15,6 +15,7 @@
 #include "gui/Dialog.h"
 #include "gui/GameGuiWindow.h"
 #include "gui/GameMap.h"
+#include "gui/MessageWindow.h"
 #include "gui/TeleportPanel.h"
 #include "network/tcp/MessageIdent.h"
 #include "util/AxUtil.h"
@@ -28,12 +29,13 @@
 #include "CommonDefs.h"
 #include "GameManager.h"
 
-#define GUI_SCALE             1.0F  // TOOD: should be a setting
-#define HUD_BUTTON_OPACITY    230   // TODO: should be a setting
-#define HUD_BUTTON_SCALE      0.5F
-#define MIN_ALERT_INTERVAL    1.5
-#define BIG_ALERT_TAG         0x3A2
-#define ACHIEVEMENT_ALERT_TAG 0x187
+#define GUI_SCALE               1.0F  // TOOD: should be a setting
+#define HUD_BUTTON_OPACITY      230   // TODO: should be a setting
+#define HUD_BUTTON_SCALE        0.5F
+#define MIN_ALERT_INTERVAL      1.5
+#define BIG_ALERT_TAG           0x3A2
+#define ACHIEVEMENT_ALERT_TAG   0x187
+#define CHAT_NOTIFICATION_SOUND "notification"  // TODO: chat sound setting
 
 USING_NS_AX;
 
@@ -50,7 +52,7 @@ static SpriteButton* createTopHudButton(const std::string& name, bool chop, floa
     auto background = chop ? "hud/bubble-top-chop" : "hud/bubble-top";
     auto foreground = std::format("hud/bubble-icon-{}", name);
     auto button     = SpriteButton::createWithBackground(background, foreground, true);
-    button->setAnchorPoint(Point::ANCHOR_TOP_RIGHT);
+    button->setAnchorPoint(Point::ANCHOR_BOTTOM_LEFT);
     button->setOpacity(HUD_BUTTON_OPACITY);
     button->setScale(GUI_SCALE * HUD_BUTTON_SCALE);
     auto sprite = button->getForegroundSprite();
@@ -76,6 +78,11 @@ bool GameGui::initWithZone(WorldZone* zone)
     _inventoryCols = 6;
     _craftingRows  = 6;
     _craftingCols  = 6;
+
+    // Create message window
+    _messageWindow = MessageWindow::create();
+    _messageWindow->setAnchorPoint(Point::ANCHOR_BOTTOM_LEFT);
+    addChild(_messageWindow, 5);
 
     // Create announcements node
     _announcementsNode = Node::create();
@@ -134,6 +141,7 @@ bool GameGui::initWithZone(WorldZone* zone)
 
     // Create hud buttons node
     _hudButtonsNode = Node::create();
+    _hudButtonsNode->setAnchorPoint(Point::ANCHOR_TOP_RIGHT);
     addChild(_hudButtonsNode, 8);
 
     // 0x10005A2D4: Create gui window
@@ -152,7 +160,7 @@ bool GameGui::initWithZone(WorldZone* zone)
     _profileButton->setAnchorPoint(Point::ANCHOR_TOP_LEFT);
     _profileButton->setFlippedY(true);
     _profileButton->setScale(GUI_SCALE * HUD_BUTTON_SCALE);
-    addChild(_profileButton);
+    addChild(_profileButton, 8);
 
     // 0x10005A44E: Create avatar picture
     _avatarPicture = new EntityAnimatedAvatar();
@@ -203,13 +211,24 @@ bool GameGui::initWithZone(WorldZone* zone)
         [this]() { _guiWindow->toggle(GameGuiWindow::PanelType::INVENTORY); });  // 0x10005C7A7
     _hudButtonsNode->addChild(_inventoryButton);
 
+    // Position HUD buttons
+    auto buttonSize   = math_util::getScaledSize(_inventoryButton);
+    auto buttonOffset = buttonSize.width - buttonSize.width * 0.15F;
+    _craftingButton->setPositionX(_inventoryButton->getPositionX() + buttonOffset);
+    buttonSize   = math_util::getScaledSize(_craftingButton);
+    buttonOffset = buttonSize.width - buttonSize.width * 0.15F;
+    _socialButton->setPositionX(_craftingButton->getPositionX() + buttonOffset);
+    _worldButton->setPositionX(_socialButton->getPositionX() + buttonOffset);
+    _shopButton->setPositionX(_worldButton->getPositionX() + buttonOffset);
+    _hudButtonsNode->setContentSize({_shopButton->getPositionX() + buttonSize.width, buttonSize.height});
+
     // 0x10005AF75: Create map button
     _mapButton = SpriteButton::createWithSpriteFrame("hud/map");
     _mapButton->setCallback(AX_CALLBACK_0(GameGui::toggleMap, this));  // 0x10005C968
     _mapButton->setAnchorPoint(Point::ANCHOR_BOTTOM_RIGHT);
     _mapButton->setOpacity(HUD_BUTTON_OPACITY);
     _mapButton->setScale(GUI_SCALE);
-    _hudButtonsNode->addChild(_mapButton);
+    addChild(_mapButton, 7);  // NOTE: Originally a child of hudButtonsNode
 
     // 0x10005B057: Create console button
     _consoleButton = SpriteButton::createWithBackground("hud/bubble-corner", "hud/bubble-icon-chat");
@@ -221,7 +240,7 @@ bool GameGui::initWithZone(WorldZone* zone)
     _consoleButton->getForegroundSprite()->setScale(0.8F);
     _consoleButton->getForegroundSprite()->setPositionX(_consoleButton->getForegroundSprite()->getPositionX() - 20.0F);
     _consoleButton->getForegroundSprite()->setColor(_consoleButton->getColor());
-    _hudButtonsNode->addChild(_consoleButton);
+    addChild(_consoleButton);
     
     // 0x10005B452: Create hotbar
     _primaryHotbar = ItemContainer::createWithGui(this, 1, Player::kHotbarItemCount);
@@ -251,6 +270,9 @@ void GameGui::onEnter()
 #ifdef AX_PLATFORM_PC
     addEventListener(RenderViewImpl::EVENT_WINDOW_RESIZED, AX_CALLBACK_0(GameGui::onWindowResized, this));
 #endif
+    addEventListener(events::kPlayerAlert, EVENT_CALLBACK_REF(Value*, showPlayerAlert));
+    addEventListener(events::kNotifyPeerAccomplishment, EVENT_CALLBACK_REF(Value*, showPeerAccomplishmentAlert));
+    addEventListener(events::kWarningAlert, EVENT_CALLBACK_REF(Value*, showWarningAlert));
     addEventListener(events::kNotifyAccomplishment, EVENT_CALLBACK_REF(Value*, showAccomplishmentAlert));
     addEventListener(events::kNotifyAchievement, EVENT_CALLBACK_REF(Value*, showAchievementAlert));
     addEventListener(events::kNotifyAlert, EVENT_CALLBACK_REF(Value*, showAlert));
@@ -308,6 +330,7 @@ void GameGui::update(float deltaTime)
 
     _avatarPicture->updateFaceColor(deltaTime);
     _gameMap->update(deltaTime);
+    _messageWindow->update(deltaTime);
 
     // TODO: use events
     _nameLabel->setString(Player::getMain()->getUsername());
@@ -319,6 +342,8 @@ void GameGui::update(float deltaTime)
 
 void GameGui::ready()
 {
+    auto message = std::format("Entered {}", _zone->getZoneName());
+    _messageWindow->addMessage(message, color_util::rgbToColor(0x80FF00));
     _gameMap->ready();
     onPlayerCountChanged();
 }
@@ -343,6 +368,21 @@ void GameGui::clear()
     ax_util::removeAllChildrenByTag(this, ACHIEVEMENT_ALERT_TAG);
     _nextAchievementDisplayAt = 0.0;
     hideDialog();
+}
+
+void GameGui::chat(std::string_view message)
+{
+    _messageWindow->addMessage(message, color_util::rgbToColor(0xDCDCDC), CHAT_NOTIFICATION_SOUND, 0.21F);
+}
+
+void GameGui::friendlyChat(std::string_view message)
+{
+    _messageWindow->addMessage(message, Color3B::WHITE, CHAT_NOTIFICATION_SOUND, 0.21F);
+}
+
+void GameGui::privateChat(std::string_view message)
+{
+    _messageWindow->addMessage(message, color_util::rgbToColor(0x8080FF), CHAT_NOTIFICATION_SOUND, 0.21F);
 }
 
 void GameGui::updateInventoryItem(InventoryItem* item)
@@ -621,6 +661,11 @@ bool GameGui::closeActiveWindow()
     return false;
 }
 
+void GameGui::toggleFeed()
+{
+    _messageWindow->toggle();
+}
+
 void GameGui::toggleGameMenu()
 {
     if (_gameMenu)
@@ -682,9 +727,13 @@ void GameGui::toggleProtectorRangeVisibility()
 
 void GameGui::setHudVisible(bool visible)
 {
+    // NOTE: Originally, console button & chat window stayed visible...was there a reason?
+    _messageWindow->setVisible(visible);
     _primaryHotbar->setVisible(visible);
     _hudNode->setVisible(visible);
     _hudButtonsNode->setVisible(visible);
+    _consoleButton->setVisible(visible);
+    _mapButton->setVisible(visible);
     _profileButton->setVisible(visible);
 }
 
@@ -845,6 +894,22 @@ void GameGui::showBigAlert(const Value& data, bool bottom)
         // Assume string
         showBigAlert(data.asString(), "", "", bottom);
     }
+}
+
+void GameGui::showPlayerAlert(const Value& data)
+{
+    _messageWindow->addMessage(data.asStringRef(), Color3B::YELLOW, CHAT_NOTIFICATION_SOUND, 0.21F);
+}
+
+void GameGui::showPeerAccomplishmentAlert(const Value& data)
+{
+    _messageWindow->addMessage(data.asStringRef(), Color3B::ORANGE, CHAT_NOTIFICATION_SOUND, 0.21F);
+}
+
+void GameGui::showWarningAlert(const Value& data)
+{
+    _messageWindow->addMessage(data.asStringRef(), Color3B::ORANGE, CHAT_NOTIFICATION_SOUND, 0.21F);
+    AudioManager::getInstance()->playSfx("karma-negative");
 }
 
 void GameGui::showAccomplishmentAlert(const Value& data)
@@ -1017,8 +1082,14 @@ bool GameGui::isPointInGui(const Point& point) const
         return true;
     }
 
-    Node* nodes[] = {_profileButton, _inventoryButton, _craftingButton, _socialButton, _worldButton, _shopButton,
-                     _primaryHotbar, _consoleButton,   _mapButton,      _guiWindow,    _dialog};
+    std::vector<Node*> nodes = {_profileButton, _inventoryButton, _craftingButton, _socialButton,
+                                _worldButton,   _shopButton,      _primaryHotbar,  _consoleButton,
+                                _mapButton,     _guiWindow,       _dialog};
+
+    if (_messageWindow->isWindowed())
+    {
+        nodes.push_back(_messageWindow);
+    }
 
     for (auto& node : nodes)
     {
@@ -1297,15 +1368,10 @@ void GameGui::onWindowResized()
     _nameLabel->setPosition(_profileButton->getBoundingBox().getMaxX() + _panelMargin, top - _panelMargin);
     _zoneLabel->setPosition(_nameLabel->getPositionX(), _nameLabel->getBoundingBox().getMinY() - 5.0F);
     _positionLabel->setPosition(_zoneLabel->getPositionX(), _zoneLabel->getBoundingBox().getMinY() - 5.0F);
-    auto buttonWidth  = math_util::getScaledWidth(_shopButton);  // Should be the same for all buttons
-    auto buttonOffset = buttonWidth - buttonWidth * 0.15F;       // Chop
-    _shopButton->setPosition(right - 100.0F, top);
-    _worldButton->setPosition(_shopButton->getPositionX() - buttonOffset, top);
-    _socialButton->setPosition(_worldButton->getPositionX() - buttonOffset, top);
-    _craftingButton->setPosition(_socialButton->getPositionX() - buttonOffset, top);
-    _inventoryButton->setPosition(_craftingButton->getPositionX() - buttonOffset, top);
+    _hudButtonsNode->setPosition(right - _panelMargin - _itemSize * 1.25F, top);
     _mapButton->setPosition(right, bottom);
     _consoleButton->setPosition(left, bottom);
+    _messageWindow->onWindowResized();
     _primaryHotbar->setPosition(right - _panelMargin, top - _panelMargin);
     _guiWindow->updatePosition();
     _gameMap->updatePosition();

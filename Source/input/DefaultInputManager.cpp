@@ -453,6 +453,10 @@ void DefaultInputManager::onKeyPressed(KeyCode keyCode, Event* event)
         _gameGui->toggleMap();
         AudioManager::getInstance()->playButtonSfx();
         break;
+    case KeyCode::KEY_Y:
+        _gameGui->toggleFeed();
+        AudioManager::getInstance()->playButtonSfx();
+        break;
     case KeyCode::KEY_F1:
         _director->setStatsDisplay(!_director->isStatsDisplay());
         break;

@@ -254,9 +254,9 @@ void MultiLabel::setIconsEnabled(bool enabled)
 {
     if (_iconsEnabled != enabled)
     {
-        _iconsEnabled         = enabled;
-        std::string_view text = _rawText;
-        _rawText              = "";
+        _iconsEnabled    = enabled;
+        std::string text = _rawText;
+        _rawText         = "";
         setString(text);
     }
 }

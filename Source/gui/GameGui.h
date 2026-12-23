@@ -18,6 +18,7 @@ class InventoryItemSprite;
 class InventoryItem;
 class ItemContainer;
 class ItemSprite;
+class MessageWindow;
 class Panel;
 class Player;
 class SpriteButton;
@@ -57,6 +58,15 @@ public:
     /* FUNC: GameGui::clear @ 0x10006A126 */
     void clear();
 
+    /* FUNC: GameGui::chat: @ 0x100062BF4 */
+    void chat(std::string_view message);
+
+    /* FUNC: GameGui::friendlyChat: @ 0x100062C5B */
+    void friendlyChat(std::string_view message);
+
+    /* FUNC: GameGui::privateChat: @ 0x100062CC2 */
+    void privateChat(std::string_view message);
+
     /* FUNC: GameGui::updateInventoryItem: @ 0x10005ED7D */
     void updateInventoryItem(InventoryItem* item);
 
@@ -81,6 +91,9 @@ public:
     void showInventoryTooltip(ItemSprite* sprite);
 
     bool closeActiveWindow();
+
+    /* FUNC: GameGui::toggleFeed @ 0x100061341 */
+    void toggleFeed();
 
     /* FUNC: GameGui::toggleGameMenu @ 0x100064D5D */
     void toggleGameMenu();
@@ -114,6 +127,15 @@ public:
                       bool bottom = false);
 
     void showBigAlert(const ax::Value& data, bool bottom = false);
+
+    /* FUNC: GameGui::playerAlert: 0x100063F5D */
+    void showPlayerAlert(const ax::Value& data);
+
+    /* FUNC: GameGui::peerAccomplishmentAlert: @ 0x100063FC4 */
+    void showPeerAccomplishmentAlert(const ax::Value& data);
+
+    /* FUNC: GameGui::warning: @ 0x100064062 */
+    void showWarningAlert(const ax::Value& data);
 
     /* FUNC: GameGui::accomplishmentAlert: @ 0x1000640D7 */
     void showAccomplishmentAlert(const ax::Value& data);
@@ -175,6 +197,11 @@ public:
 
     /* FUNC: GameGui::positionDescription: @ 0x10005CD87 */
     std::string getPositionDescription() const;
+
+    SpriteButton* getConsoleButton() const { return _consoleButton; }
+
+    /* FUNC: GameGui::hudButtonsNode @ 0x10006A4D6 */
+    ax::Node* getHudButtonsNode() const { return _hudButtonsNode; }
 
     /* FUNC: GameGui::guiWindowPosition: @ 0x1000675DA */
     ax::Point getGuiWindowPosition(bool alignRight) const;
@@ -246,6 +273,7 @@ private:
     int32_t _inventoryCols;                                // GameGui::inventoryCols @ 0x1003117C0
     int32_t _craftingRows;                                 // GameGui::craftingRows @ 0x1003117D0
     int32_t _craftingCols;                                 // GameGui::craftingCols @ 0x1003117C8
+    MessageWindow* _messageWindow;                         // GameGui::messageWindow @ 0x100311830
     ax::Node* _announcementsNode;                          // GameGui::announcementsNode @ 0x100311948
     GameMap* _gameMap;                                     // GameGui::gameMap @ 0x100311950
     ax::Node* _gameMenu;                                   // GameGui::gameMenu @ 0x100311A30

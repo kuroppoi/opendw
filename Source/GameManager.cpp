@@ -429,6 +429,8 @@ void GameManager::configure(const ValueMap& data)
 
 void GameManager::notify(NotificationType type, const Value& data)
 {
+    // TODO: implement MAINTENANCE and other notification types
+
     std::string event;
 
     switch (type)
@@ -436,6 +438,9 @@ void GameManager::notify(NotificationType type, const Value& data)
     case NotificationType::ALERT:
     case NotificationType::MAP_NOTE:
         event = events::kNotifyAlert;
+        break;
+    case NotificationType::WARNING:
+        event = events::kWarningAlert;
         break;
     case NotificationType::EMOTE:
         _player->emote(data.asString(), Color3B::WHITE, true);
@@ -456,6 +461,9 @@ void GameManager::notify(NotificationType type, const Value& data)
         break;
     case NotificationType::ACCOMPLISHMENT:
         event = events::kNotifyAccomplishment;
+        break;
+    case NotificationType::PEER_ACCOMPLISHMENT:
+        event = events::kNotifyPeerAccomplishment;
         break;
     case NotificationType::REWARD:
         AudioManager::getInstance()->playSfx("sfx-flourish-2", 1.0F, 0.0F, 0.6F);
