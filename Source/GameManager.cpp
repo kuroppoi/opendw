@@ -516,6 +516,7 @@ void GameManager::leaveGame()
 void GameManager::reset()
 {
     AXLOGI("[GameManager] reset");
+    AX_ASSERT(!_tcpClient->isOpen());
 
     // Force flush the command queue (unless the game is closing) to enure any state changes are properly processed
     if (_director->getRenderView())
@@ -534,7 +535,6 @@ void GameManager::reset()
     }
 
     _inputManager->exitGame();
-    _tcpClient->stop();
     AudioManager::getInstance()->clearLoopLayers();
 }
 
