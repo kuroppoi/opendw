@@ -211,6 +211,7 @@ bool Dialog::initWithConfig(const ValueMap& config)
                 auto text          = map_util::getString(element, "text");
                 SpriteFrame* frame = nullptr;
                 Sprite* sprite     = nullptr;
+                auto color         = Color3B::WHITE;
 
                 if (auto image = map_util::getString(element, "image"); !image.empty())
                 {
@@ -227,6 +228,7 @@ bool Dialog::initWithConfig(const ValueMap& config)
                         if (!element.contains("image"))
                         {
                             frame = item->getInventoryFrame();
+                            color = item->getSpriteColor();  // Crystal block colors
                         }
 
                         text = element.contains("text") ? text : item->getTitle();
@@ -240,6 +242,7 @@ bool Dialog::initWithConfig(const ValueMap& config)
                 if (frame)
                 {
                     sprite = Sprite::createWithTexture(frame->getTexture(), frame->getRect());
+                    sprite->setColor(color);
                     sprite->setAnchorPoint(Point::ANCHOR_MIDDLE_LEFT);
                     sprite->setPosition(x, y);
                     math_util::scaleToSize(sprite, Size::ONE * 32.0F, true);
