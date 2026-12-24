@@ -309,7 +309,7 @@ void DefaultInputManager::checkInput(float deltaTime)
                 auto offsetX = MIN(_placeSprite->getContentSize().width, BLOCK_SIZE) * 0.5F;
                 auto offsetY = MIN(_placeSprite->getContentSize().height, BLOCK_SIZE) * 0.5F;
                 _placeSprite->setPosition(point.x - offsetX, point.y - offsetY);
-                _placeSprite->setColor(color_util::rgbToColor(color));
+                _placeSprite->setColor(color_util::multiply(item->getSpriteColor(), color_util::rgbToColor(color)));
                 _placeSprite->setFlippedX(item->isMirrorable() && _player->getLookDirection() == -1);
             }
             else if (item->isConsumable())
