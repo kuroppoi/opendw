@@ -168,6 +168,18 @@ int64_t getInt64(const ValueMap& map, const std::string& path, int64_t def)
     return getValue(map, path).asInt64(def);
 }
 
+bool getInt32(const ValueMap& map, const std::string& path, int32_t* ptr)
+{
+    if (auto it = find(map, path); it != map.end())
+    {
+        *ptr = it.value().asInt();
+        return true;
+    }
+
+    *ptr = 0;
+    return false;
+}
+
 float getFloat(const ValueMap& map, const std::string& path, float def)
 {
     return getValue(map, path).asFloat(def);

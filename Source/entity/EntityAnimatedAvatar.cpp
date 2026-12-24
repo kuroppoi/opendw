@@ -1,8 +1,12 @@
 #include "EntityAnimatedAvatar.h"
 
 #include "base/Item.h"
+#include "base/Player.h"
+#include "event/EventNames.h"
 #include "physics/Physical.h"
+#include "util/MapUtil.h"
 #include "zone/BaseBlock.h"
+#include "zone/WorldZone.h"
 #include "AudioManager.h"
 #include "CommonDefs.h"
 
@@ -12,6 +16,38 @@ USING_NS_AX;
 
 namespace opendw
 {
+
+void EntityAnimatedAvatar::dieWithDetails(const ValueMap& details)
+{
+    auto* zone = WorldZone::getMain();
+
+    if (zone->getState() != WorldZone::State::ACTIVE)
+    {
+        setAlive(false);
+        return;
+    }
+
+    auto deathAlert = std::format("{} died :(", _name);
+
+    if (int entityId; map_util::getInt32(details, "<", &entityId))
+    {
+        if (Player::getMain()->getEntityId() == entityId)
+        {
+            deathAlert = std::format("You killed {}!", _name);
+        }
+        else if (auto* killer = zone->getEntityById(entityId))
+        {
+            if (auto& name = killer->getEntityName(); !name.empty())
+            {
+                deathAlert = std::format("{} killed {}.", name, _name);
+            }
+        }
+    }
+
+    Value alert(deathAlert);
+    _eventDispatcher->dispatchCustomEvent(events::kPlayerAlert, &alert);
+    setAlive(false);
+}
 
 void EntityAnimatedAvatar::setAlive(bool alive)
 {

@@ -56,6 +56,9 @@ public:
     /* FUNC: Entity::animateViolentDeath @ 0x1000BF10B */
     virtual void animateViolentDeath();
 
+    /* FUNC: Entity::dieWithDetails: @ 0x1000BE453 */
+    virtual void dieWithDetails(const ax::ValueMap& details) {};
+
     /* FUNC: Entity::emote:color:quick:replaceLast: @ 0x1000BF992 */
     virtual void emote(const std::string& text, const ax::Color3B& color, bool quick = false, bool replaceLast = false);
 

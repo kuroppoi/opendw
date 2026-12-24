@@ -47,6 +47,9 @@ uint64_t getUInt64(const ax::ValueMap& map, const std::string& path, uint64_t de
 int32_t getInt32(const ax::ValueMap& map, const std::string& path, int32_t def = 0);
 int64_t getInt64(const ax::ValueMap& map, const std::string& path, int64_t def = 0);
 
+// TODO: expand this to other data types
+bool getInt32(const ax::ValueMap& map, const std::string& path, int32_t* ptr);
+
 float getFloat(const ax::ValueMap& map, const std::string& path, float def = 0.0F);
 double getDouble(const ax::ValueMap& map, const std::string& path, double def = 0.0);
 

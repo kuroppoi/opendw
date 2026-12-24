@@ -1,6 +1,7 @@
 #include "GameCommandEntityStatus.h"
 
 #include "base/Player.h"
+#include "entity/Entity.h"
 #include "util/MapUtil.h"
 #include "zone/WorldZone.h"
 
@@ -48,6 +49,7 @@ void GameCommandEntityStatus::run()
         auto name     = data[2].isNull() ? STD_STRING_EMPTY : data[2].asString();
         auto status   = static_cast<Status>(data[3].asInt());
         auto& details = data[4].isNull() ? ValueMapNull : data[4].asValueMap();
+        auto* entity  = zone->getEntityById(entityId);
 
         // 0x1000E4BBF: Handle based on status
         switch (status)
@@ -62,10 +64,16 @@ void GameCommandEntityStatus::run()
             zone->registerEntity(entityId, code, name, details);
             break;
         case DEAD:
-            // TODO: implement
+            if (entity)
+            {
+                entity->dieWithDetails(details);
+            }
             break;
         case REVIVED:
-            // TODO: implement
+            if (entity && entity->isAvatar())
+            {
+                entity->setAlive(true);
+            }
             break;
         }
     }

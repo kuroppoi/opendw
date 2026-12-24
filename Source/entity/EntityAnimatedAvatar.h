@@ -15,6 +15,9 @@ class Item;
 class EntityAnimatedAvatar : public EntityAnimatedHuman
 {
 public:
+    /* FUNC: EntityAnimatedAvatar::dieWithDetails: @ 0x10017CFE9 */
+    void dieWithDetails(const ax::ValueMap& details) override;
+
     /* FUNC: EntityAnimatedAvatar::isAvatar @ 0x10017CA30 */
     bool isAvatar() const override { return true; }
 
